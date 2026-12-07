@@ -19,11 +19,12 @@ async function imageData(src) {
   });
 }
 
-async function renderPng(node, width, height) {
+async function renderPng(node, width, height, fontUrl) {
   const clone = node.cloneNode(true);
   clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
   const bgMatch = getComputedStyle(node).backgroundImage.match(/url\(["']?(.*?)["']?\)/);
   if (bgMatch?.[1]) clone.style.backgroundImage = `url("${await imageData(bgMatch[1])}")`;
+  if (fontUrl) { const fontData = await imageData(fontUrl); const fontStyle = document.createElement('style'); fontStyle.textContent = `@font-face{font-family:KhelaCardCustom;src:url('${fontData}') format('truetype')}`; clone.insertBefore(fontStyle, clone.firstChild); }
   const imgs = [...clone.querySelectorAll('img')], originals = [...node.querySelectorAll('img')];
   for (let i = 0; i < imgs.length; i += 1) if (originals[i]?.src) imgs[i].setAttribute('src', await imageData(originals[i].src));
   const previewWidth = 360, previewHeight = Number(node.dataset.previewHeight || 360);
@@ -79,7 +80,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
     setBusy(true);
     try {
       if (config.fontUrl) await document.fonts?.load('16px KhelaCardCustom');
-      const blob = await renderPng(cardRef.current, Number(config.width) || 1080, Number(config.height) || 1080);
+      const blob = await renderPng(cardRef.current, Number(config.width) || 1080, Number(config.height) || 1080, config.fontUrl ? asset(config.fontUrl) : '');
       const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `khela-tv-photocard-${article.slug}.png`; link.click();
       const downloadUrl = link.href; setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000); toast.success('ফটোকার্ড ডাউনলোড হয়েছে');
     } catch (e) { toast.error(e.message || 'ডাউনলোড করা যায়নি'); }
