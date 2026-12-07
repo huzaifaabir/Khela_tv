@@ -6,7 +6,7 @@ const ITEMS = [
   ['/admin', 'ড্যাশবোর্ড', 'fa-gauge', false, true], ['/admin/news/new', 'নিউজ যোগ করুন', 'fa-plus', false], ['/admin/news', 'সব নিউজ', 'fa-newspaper', false, true],
   ['/admin/categories', 'ক্যাটাগরি', 'fa-folder-tree', true], ['/admin/subcategories', 'সাবক্যাটাগরি', 'fa-sitemap', true], ['/admin/users', 'ইউজার ও অ্যাক্সেস', 'fa-users-gear', true],
   ['/admin/social', 'সোশ্যাল লিংক', 'fa-share-nodes', true], ['/admin/footer', 'ফুটার সেটিংস', 'fa-table-columns', true], ['/admin/editorial', 'সম্পাদকীয় তথ্য', 'fa-feather-pointed', true],
-  ['/admin/ads', 'বিজ্ঞাপন', 'fa-rectangle-ad', true], ['/admin/settings', 'ওয়েবসাইট সেটিংস', 'fa-gear', true], ['/admin/profile', 'প্রোফাইল', 'fa-id-badge', false],
+  ['/admin/ads', 'বিজ্ঞাপন', 'fa-rectangle-ad', true], ['/admin/settings', 'ওয়েবসাইট সেটিংস', 'fa-gear', true], ['/admin/photocard', 'ফটোকার্ড ডিজাইন', 'fa-panorama', true], ['/admin/profile', 'প্রোফাইল', 'fa-id-badge', false],
 ];
 export default function AdminLayout() {
   const { profile, isSuper, logout } = useAuth();
