@@ -53,7 +53,13 @@ export default function PhotoCardGenerator({ article, onClose }) {
   const image = article.media?.type === 'image' ? asset(article.media.url) : '';
   const date = article.publishedAt ? new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(article.publishedAt)) : today();
 
-  useEffect(() => {\n    const handleEscape = (event) => { if (event.key === 'Escape') onClose?.(); };\n    window.addEventListener('keydown', handleEscape);\n    return () => window.removeEventListener('keydown', handleEscape);\n  }, [onClose]);\n\n  useEffect(() => { api.get('/settings').then(({ data }) => { const c = data.photoCard || {}; setConfig(c); setFontSize(Number(c.headlineFontSize) || 58); setBold(c.headlineBold !== false); setHeadlineColor(c.headlineColor || '#ffffff'); }).catch((e) => toast.error(errMsg(e))); }, []);
+  useEffect(() => {
+    const handleEscape = (event) => { if (event.key === 'Escape') onClose?.(); };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [onClose]);
+
+  useEffect(() => { api.get('/settings').then(({ data }) => { const c = data.photoCard || {}; setConfig(c); setFontSize(Number(c.headlineFontSize) || 58); setBold(c.headlineBold !== false); setHeadlineColor(c.headlineColor || '#ffffff'); }).catch((e) => toast.error(errMsg(e))); }, []);
   useEffect(() => {
     if (headlineRef.current && !headlineRef.current.innerHTML) { headlineRef.current.innerHTML = esc(article.title); setHeadlineHtml(headlineRef.current.innerHTML); }
   }, [article.title, config]);
