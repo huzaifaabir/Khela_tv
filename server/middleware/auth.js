@@ -59,3 +59,4 @@ export const requireRole = (...roles) => (req, res, next) =>
   roles.includes(req.user?.role) ? next() : res.status(403).json({ message: 'এই কাজের অনুমতি নেই' });
 
 export const superOnly = requireRole('superadmin');
+export const adminOnly = requireRole('superadmin', 'admin');
