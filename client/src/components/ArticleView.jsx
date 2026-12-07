@@ -14,7 +14,7 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
   const url = `${window.location.origin}${newsPath(a.slug)}`;
   const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success('লিংক কপি হয়েছে'); } catch { toast.error('কপি করা যায়নি'); } };
   const mediaUrl = a.media?.type === 'image' ? asset(a.media.url) : '';
-  const imageUrl = mediaUrl ? (/^https?:\\/\\//i.test(mediaUrl) ? mediaUrl : window.location.origin + mediaUrl) : undefined;
+  const imageUrl = mediaUrl ? (mediaUrl.startsWith('http://') || mediaUrl.startsWith('https://') ? mediaUrl : window.location.origin + mediaUrl) : undefined;
   const ld = {
     '@context': 'https://schema.org', '@type': 'NewsArticle', headline: a.title, description: a.subtitle || a.excerpt,
     image: imageUrl ? [imageUrl] : undefined,
