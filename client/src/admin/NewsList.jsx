@@ -4,9 +4,11 @@ import api, { errMsg } from '../services/api.js';
 import { Spinner, Badge, PageHead, Confirm } from './ui.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { useToast } from '../components/Toast.jsx';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import { fmtDate, newsPath } from '../utils/format.js';
 export default function NewsList() {
   const toast = useToast();
+  const { isSuper } = useAuth();
   const [d, setD] = useState(null);
   const [cats, setCats] = useState([]);
   const [f, setF] = useState({ q: '', status: '', category: '', page: 1 });
@@ -22,7 +24,7 @@ export default function NewsList() {
       <PageHead title="সব নিউজ"><Link to="/admin/news/new" className="btn-primary"><i className="fa-solid fa-plus" /> নতুন</Link></PageHead>
       <div className="card p-3 mb-4 grid gap-2 sm:grid-cols-3">
         <input className="input" placeholder="শিরোনাম খুঁজুন…" value={f.q} onChange={(e) => set('q', e.target.value)} />
-        <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="">সব অবস্থা</option><option value="published">প্রকাশিত</option><option value="draft">ড্রাফট</option></select>
+        <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="">সব অবস্থা</option><option value="pending">অনুমোদনের অপেক্ষায়</option><option value="published">প্রকাশিত</option><option value="draft">ড্রাফট</option></select>
         <select className="input" value={f.category} onChange={(e) => set('category', e.target.value)}><option value="">সব ক্যাটাগরি</option>{cats.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select>
       </div>
       {!d ? <Spinner /> : (
@@ -36,7 +38,7 @@ export default function NewsList() {
                 <td className="p-3 text-right whitespace-nowrap space-x-1">
                   {n.status === 'published' && <a href={newsPath(n.slug)} target="_blank" rel="noreferrer" title="দেখুন" className="btn-ghost !p-2"><i className="fa-solid fa-eye" /></a>}
                   <Link to={`/admin/news/${n._id}/edit`} title="সম্পাদনা" className="btn-ghost !p-2"><i className="fa-solid fa-pen" /></Link>
-                  {n.status === 'published' ? <button title="আনপাবলিশ" onClick={() => status(n, 'draft')} className="btn-ghost !p-2"><i className="fa-solid fa-eye-slash" /></button> : <button title="প্রকাশ" onClick={() => status(n, 'published')} className="btn-ghost !p-2"><i className="fa-solid fa-upload" /></button>}
+                  {isSuper && (n.status === 'published' ? <button title="আনপাবলিশ" onClick={() => status(n, 'draft')} className="btn-ghost !p-2"><i className="fa-solid fa-eye-slash" /></button> : <button title="প্রকাশ" onClick={() => status(n, 'published')} className="btn-ghost !p-2"><i className="fa-solid fa-upload" /></button>)}
                   <button title="মুছুন" onClick={() => setDel(n)} className="btn-ghost !p-2 text-red-600"><i className="fa-solid fa-trash" /></button>
                 </td>
               </tr>))}</tbody>
