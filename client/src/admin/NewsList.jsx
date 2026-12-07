@@ -51,7 +51,7 @@ export default function NewsList() {
           </table>
           {d.items.length === 0 && <p className="p-8 text-center text-slate-500">কোনো নিউজ পাওয়া যায়নি</p>}
         </div>
-      )}
+      </>}
       {d && <Pagination page={d.page} pages={d.pages} onChange={(p) => set('page', p)} />}
       <Confirm open={!!del} onClose={() => setDel(null)} onYes={remove} text={`“${del?.title}” স্থায়ীভাবে মুছে ফেলা হবে।`} />
       </>
