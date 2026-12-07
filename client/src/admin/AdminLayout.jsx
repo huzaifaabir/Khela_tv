@@ -4,23 +4,26 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import { useTheme } from '../contexts/ThemeContext.jsx';
 const ITEMS = [
   ['/admin', 'ড্যাশবোর্ড', 'fa-gauge', false, true], ['/admin/news/new', 'নিউজ যোগ করুন', 'fa-plus', false], ['/admin/news', 'সব নিউজ', 'fa-newspaper', false, true],
-  ['/admin/categories', 'ক্যাটাগরি', 'fa-folder-tree', true], ['/admin/subcategories', 'সাবক্যাটাগরি', 'fa-sitemap', true], ['/admin/users', 'ইউজার ও অ্যাক্সেস', 'fa-users-gear', true],
-  ['/admin/social', 'সোশ্যাল লিংক', 'fa-share-nodes', true], ['/admin/footer', 'ফুটার সেটিংস', 'fa-table-columns', true], ['/admin/editorial', 'সম্পাদকীয় তথ্য', 'fa-feather-pointed', true],
-  ['/admin/ads', 'বিজ্ঞাপন', 'fa-rectangle-ad', true], ['/admin/settings', 'ওয়েবসাইট সেটিংস', 'fa-gear', true], ['/admin/photocard', 'ফটোকার্ড ডিজাইন', 'fa-panorama', true], ['/admin/profile', 'প্রোফাইল', 'fa-id-badge', false],
+  ['/admin/categories', 'ক্যাটাগরি', 'fa-folder-tree', 'admin'], ['/admin/subcategories', 'সাবক্যাটাগরি', 'fa-sitemap', 'admin'], ['/admin/users', 'ইউজার ও অ্যাক্সেস', 'fa-users-gear', 'super'],
+  ['/admin/social', 'সোশ্যাল লিংক', 'fa-share-nodes', 'admin'], ['/admin/footer', 'ফুটার সেটিংস', 'fa-table-columns', 'admin'], ['/admin/editorial', 'সম্পাদকীয় তথ্য', 'fa-feather-pointed', 'admin'],
+  ['/admin/ads', 'বিজ্ঞাপন', 'fa-rectangle-ad', 'admin'], ['/admin/settings', 'ওয়েবসাইট সেটিংস', 'fa-gear', 'admin'], ['/admin/photocard', 'ফটোকার্ড ডিজাইন', 'fa-panorama', 'admin'], ['/admin/profile', 'প্রোফাইল', 'fa-id-badge', false],
 ];
 export default function AdminLayout() {
   const { profile, isSuper, logout } = useAuth();
+  const isAdmin = profile?.role === 'admin' || isSuper;
+  const isCorrespondent = profile?.role === 'correspondent';
   const { theme, toggle } = useTheme();
   const nav = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
-  const items = ITEMS.filter((i) => !i[3] || isSuper);
+  const items = ITEMS.filter((i) => !i[3] || (i[3] === 'super' ? isSuper : isAdmin));
+  const visibleItems = isCorrespondent ? items.filter((i) => ['/admin', '/admin/news/new', '/admin/news'].includes(i[0])) : items;
   const out = async () => { await logout(); nav('/login'); };
   const Side = (
     <div className="flex flex-col h-full">
       <Link to="/" className="flex items-center gap-2 p-4 border-b border-white/10"><img src="/logo.png" className="h-9 w-9" alt="" />{!collapsed && <span className="font-bold text-white">Khela.tv</span>}</Link>
       <nav className="flex-1 overflow-y-auto p-2 space-y-1">
-        {items.map(([to, label, icon, , end]) => (
+        {visibleItems.map(([to, label, icon, , end]) => (
           <NavLink key={to} to={to} end={end || to === '/admin/news/new'} onClick={() => setOpen(false)} title={label}
             className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${isActive ? 'bg-brand text-white' : 'text-slate-300 hover:bg-white/10'}`}>
             <i className={`fa-solid ${icon} w-5 text-center`} />{!collapsed && label}
@@ -43,7 +46,7 @@ export default function AdminLayout() {
           </div>
           <div className="flex items-center gap-3">
             <button onClick={toggle} className="w-9 h-9"><i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-accent' : 'fa-moon'}`} /></button>
-            <div className="text-right leading-tight hidden sm:block"><p className="text-sm font-semibold">{profile.firstName} {profile.lastName}</p><p className="meta">{isSuper ? 'সুপারঅ্যাডমিন' : 'অ্যাডমিন'}</p></div>
+            <div className="text-right leading-tight hidden sm:block"><p className="text-sm font-semibold">{profile.firstName} {profile.lastName}</p><p className="meta">{isSuper ? 'সুপারঅ্যাডমিন' : isCorrespondent ? 'প্রতিনিধি' : 'অ্যাডমিন'}</p></div>
           </div>
         </header>
         <main className="p-4 sm:p-6"><Outlet /></main>
