@@ -31,7 +31,7 @@ async function renderPng(node) {
   const width = 1080;
   const height = 1350;
   const markup = new XMLSerializer().serializeToString(clone);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${width}" height="${height}" viewBox="0 0 360 450"><foreignObject width="360" height="450">${markup}</foreignObject></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 360 450"><foreignObject width="360" height="450"><div xmlns="http://www.w3.org/1999/xhtml">${markup}</div></foreignObject></svg>`;
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   const objectUrl = URL.createObjectURL(blob);
   try {
@@ -51,6 +51,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
   const toast = useToast();
   const cardRef = useRef(null);
   const headlineRef = useRef(null);
+  const selectionRef = useRef(null);
   const [config, setConfig] = useState(null);
   const [fontSize, setFontSize] = useState(22);
   const [busy, setBusy] = useState(false);
@@ -69,9 +70,19 @@ export default function PhotoCardGenerator({ article, onClose }) {
     }
   }, [article.title, config]);
 
+  const saveSelection = () => {
+    const selection = window.getSelection();
+    if (selection?.rangeCount && headlineRef.current?.contains(selection.anchorNode)) selectionRef.current = selection.getRangeAt(0).cloneRange();
+  };
   const format = (command, value) => {
     headlineRef.current?.focus();
+    if (selectionRef.current) {
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(selectionRef.current);
+    }
     document.execCommand(command, false, value);
+    saveSelection();
     setHeadlineHtml(headlineRef.current?.innerHTML || '');
   };
   const updateHtml = () => setHeadlineHtml(headlineRef.current?.innerHTML || '');
@@ -84,7 +95,8 @@ export default function PhotoCardGenerator({ article, onClose }) {
       link.href = URL.createObjectURL(blob);
       link.download = `khela-tv-photocard-${article.slug}.png`;
       link.click();
-      URL.revokeObjectURL(link.href);
+      const downloadUrl = link.href;
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
       toast.success('ফটোকার্ড ডাউনলোড হয়েছে');
     } catch (e) { toast.error(e.message || 'ডাউনলোড করা যায়নি'); }
     setBusy(false);
@@ -127,7 +139,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
               </div>
             </div>
             <div style={{ marginTop: '54px', height: '115px', overflow: 'hidden', padding: '0 3px', textAlign: 'left', fontSize: `${fontSize}px`, fontWeight: 800, lineHeight: 1.35, color: '#fff', textShadow: '0 1px 3px #000' }}>
-              <div ref={headlineRef} contentEditable suppressContentEditableWarning onInput={updateHtml} style={{ outline: 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
+              <div ref={headlineRef} contentEditable suppressContentEditableWarning onInput={updateHtml} onMouseUp={saveSelection} onKeyUp={saveSelection} style={{ outline: 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
             </div>
             <div style={{ position: 'absolute', bottom: '10px', left: '15px', right: '15px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10px', fontWeight: 700, textShadow: '0 1px 3px #000' }}>
               <span>KHELA.TV</span><span>www.khela.tv</span>
