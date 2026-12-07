@@ -7,6 +7,7 @@ const s = new mongoose.Schema({
   lastName: { type: String, default: '', trim: true, maxlength: 60 },
   role: { type: String, enum: ['superadmin', 'admin'], default: 'admin' },
   designation: { type: String, default: '', trim: true, maxlength: 100 },
+  imageUrl: { type: String, default: '' },
   active: { type: Boolean, default: true },
 }, { timestamps: true });
 export default mongoose.model('User', s);
