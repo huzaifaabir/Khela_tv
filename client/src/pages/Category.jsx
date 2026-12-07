@@ -23,10 +23,11 @@ export default function Category() {
     window.scrollTo(0, 0);
     return () => controller.abort();
   }, [slug, sub, page]);
-  const title = subc ? `${cat.name} › ${subc.name}` : cat?.name || slug;
+  const isLatest = slug === 'latest';
+  const title = isLatest ? 'সর্বশেষ' : subc ? `${cat.name} › ${subc.name}` : cat?.name || slug;
   return (
     <div className="max-w-7xl mx-auto px-4 py-6">
-      <SEO title={title} description={cat?.description} />
+      <SEO title={title} description={isLatest ? "সব ক্যাটাগরির সর্বশেষ প্রকাশিত খবর" : cat?.description} />
       <h1 className="section-title text-2xl"><span>{title}</span></h1>
       {!data ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}</div>
         : data.error ? <p className="py-16 text-center text-red-600">খবর লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</p>
