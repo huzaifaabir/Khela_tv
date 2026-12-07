@@ -1,0 +1,315 @@
+import { Router } from 'express';
+import multer from 'multer';
+import sharp from 'sharp';
+import crypto from 'crypto';
+import fs from 'fs/promises';
+import path from 'path';
+import mongoose from 'mongoose';
+import admin from '../config/firebase.js';
+import User from '../models/User.js';
+import News from '../models/News.js';
+import Category from '../models/Category.js';
+import Setting from '../models/Setting.js';
+import Ad from '../models/Ad.js';
+import ActivityLog from '../models/ActivityLog.js';
+import { auth, superOnly } from '../middleware/auth.js';
+import { cleanHtml, plain } from '../utils/sanitize.js';
+import { makeSlug, uniqueSlug } from '../utils/slug.js';
+import { getSettings } from '../utils/settings.js';
+
+const r = Router();
+r.use(auth);
+const isSuper = (u) => u.role === 'superadmin';
+const fullName = (u) => `${u.firstName} ${u.lastName}`.trim();
+const log = (u, action, target = '') => ActivityLog.create({ user: u._id, userName: fullName(u), action, target }).catch(() => {});
+const oid = (v) => (mongoose.isValidObjectId(v) ? v : null);
+const safeUrl = (u = '') => /^(\/uploads\/|https?:\/\/)/.test(u) ? u : '';
+const bad = (res, m, c = 400) => res.status(c).json({ message: m });
+
+/* ---------- Profile ---------- */
+r.get('/me', (req, res) => res.json(req.user));
+r.put('/me', async (req, res) => {
+  const { firstName, lastName, designation } = req.body;
+  if (firstName) req.user.firstName = plain(firstName, 60);
+  req.user.lastName = plain(lastName ?? req.user.lastName, 60);
+  req.user.designation = plain(designation ?? req.user.designation, 100);
+  await req.user.save();
+  res.json(req.user);
+});
+
+/* ---------- Upload ---------- */
+const UP = path.resolve('uploads');
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024, files: 1 },
+  fileFilter: (_q, f, cb) => (/^image\/(jpeg|png|webp|gif)$|^video\/(mp4|webm)$/.test(f.mimetype) ? cb(null, true) : cb(new Error('শুধু JPG, PNG, WEBP, GIF, MP4, WEBM অনুমোদিত'))) });
+r.post('/upload', upload.single('file'), async (req, res) => {
+  const f = req.file;
+  if (!f) return bad(res, 'ফাইল পাওয়া যায়নি');
+  await fs.mkdir(UP, { recursive: true });
+  const id = crypto.randomBytes(10).toString('hex');
+  if (f.mimetype.startsWith('video/')) {
+    if (f.size > 100 * 1024 * 1024) return bad(res, 'ভিডিও ১০০MB এর বেশি হতে পারবে না');
+    const name = `${id}.${f.mimetype === 'video/webm' ? 'webm' : 'mp4'}`;
+    await fs.writeFile(path.join(UP, name), f.buffer);
+    return res.json({ type: 'video', url: `/uploads/${name}`, thumbUrl: '' });
+  }
+  if (f.size > 10 * 1024 * 1024) return bad(res, 'ছবি ১০MB এর বেশি হতে পারবে না');
+  const img = sharp(f.buffer, { animated: false }).rotate();
+  await img.clone().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(UP, `${id}.webp`));
+  await img.clone().resize({ width: 480, withoutEnlargement: true }).webp({ quality: 75 }).toFile(path.join(UP, `${id}-thumb.webp`));
+  res.json({ type: 'image', url: `/uploads/${id}.webp`, thumbUrl: `/uploads/${id}-thumb.webp` });
+});
+
+/* ---------- Categories (read: all admins, write: superadmin) ---------- */
+r.get('/categories', async (_q, res) => res.json(await Category.find().sort({ order: 1 }).lean()));
+r.post('/categories/reorder', superOnly, async (req, res) => {
+  const ids = (req.body.ids || []).filter(oid);
+  await Category.bulkWrite(ids.map((id, i) => ({ updateOne: { filter: { _id: id }, update: { order: i } } })));
+  res.json({ ok: true });
+});
+r.post('/categories', superOnly, async (req, res) => {
+  const name = plain(req.body.name, 60);
+  if (!name) return bad(res, 'নাম আবশ্যক');
+  const last = await Category.findOne().sort({ order: -1 });
+  const c = await Category.create({ name, slug: makeSlug(req.body.slug || name), description: plain(req.body.description, 300), active: req.body.active !== false, order: (last?.order ?? -1) + 1 });
+  log(req.user, 'ক্যাটাগরি যোগ', name);
+  res.status(201).json(c);
+});
+r.put('/categories/:id', superOnly, async (req, res) => {
+  const c = await Category.findById(oid(req.params.id));
+  if (!c) return bad(res, 'পাওয়া যায়নি', 404);
+  if (req.body.name) c.name = plain(req.body.name, 60);
+  if (req.body.slug) c.slug = makeSlug(req.body.slug);
+  if (req.body.description !== undefined) c.description = plain(req.body.description, 300);
+  if (req.body.active !== undefined) c.active = !!req.body.active;
+  await c.save();
+  log(req.user, 'ক্যাটাগরি সম্পাদনা', c.name);
+  res.json(c);
+});
+r.delete('/categories/:id', superOnly, async (req, res) => {
+  const c = await Category.findById(oid(req.params.id));
+  if (!c) return bad(res, 'পাওয়া যায়নি', 404);
+  const count = await News.countDocuments({ category: c._id });
+  if (count) {
+    const to = oid(req.query.reassignTo);
+    if (!to || String(to) === String(c._id) || !(await Category.exists({ _id: to })))
+      return res.status(409).json({ message: `এই ক্যাটাগরিতে ${count}টি খবর আছে। অন্য ক্যাটাগরি নির্বাচন করুন।`, count });
+    await News.updateMany({ category: c._id }, { category: to, subcategory: null });
+  }
+  await c.deleteOne();
+  log(req.user, 'ক্যাটাগরি মুছেছেন', c.name);
+  res.json({ ok: true });
+});
+r.post('/categories/:id/subs', superOnly, async (req, res) => {
+  const c = await Category.findById(oid(req.params.id));
+  if (!c) return bad(res, 'পাওয়া যায়নি', 404);
+  const name = plain(req.body.name, 60);
+  if (!name) return bad(res, 'নাম আবশ্যক');
+  const slug = makeSlug(req.body.slug || name);
+  if (c.subcategories.some((s) => s.slug === slug)) return bad(res, 'স্লাগ ইতিমধ্যে আছে', 409);
+  c.subcategories.push({ name, slug, description: plain(req.body.description, 300), order: c.subcategories.length, active: req.body.active !== false });
+  await c.save();
+  res.status(201).json(c);
+});
+r.put('/categories/:id/subs/:subId', superOnly, async (req, res) => {
+  const c = await Category.findById(oid(req.params.id));
+  const s = c?.subcategories.id(req.params.subId);
+  if (!s) return bad(res, 'পাওয়া যায়নি', 404);
+  if (req.body.name) s.name = plain(req.body.name, 60);
+  if (req.body.slug) s.slug = makeSlug(req.body.slug);
+  if (req.body.description !== undefined) s.description = plain(req.body.description, 300);
+  if (req.body.active !== undefined) s.active = !!req.body.active;
+  await c.save();
+  res.json(c);
+});
+r.delete('/categories/:id/subs/:subId', superOnly, async (req, res) => {
+  const c = await Category.findById(oid(req.params.id));
+  if (!c) return bad(res, 'পাওয়া যায়নি', 404);
+  await News.updateMany({ subcategory: req.params.subId }, { subcategory: null });
+  c.subcategories.pull(req.params.subId);
+  await c.save();
+  res.json(c);
+});
+
+/* ---------- News ---------- */
+const own = (u) => (isSuper(u) ? {} : { author: u._id });
+async function payload(body, user, isNew) {
+  const title = plain(body.title, 300);
+  if (!title) throw Object.assign(new Error('শিরোনাম আবশ্যক'), { status: 400 });
+  const cat = await Category.findById(oid(body.category));
+  if (!cat) throw Object.assign(new Error('বৈধ ক্যাটাগরি নির্বাচন করুন'), { status: 400 });
+  const sub = body.subcategory && cat.subcategories.id(body.subcategory) ? body.subcategory : null;
+  const content = cleanHtml(body.content);
+  const p = {
+    title, subtitle: plain(body.subtitle, 400), content, excerpt: plain(content, 180),
+    category: cat._id, subcategory: sub,
+    keywords: [...new Set((body.keywords || []).map((k) => plain(k, 40)).filter(Boolean))].slice(0, 20),
+    status: body.status === 'published' ? 'published' : 'draft',
+    publishedAt: body.publishedAt && !isNaN(new Date(body.publishedAt)) ? new Date(body.publishedAt) : null,
+  };
+  if (p.status === 'published' && !p.publishedAt) p.publishedAt = new Date();
+  p.media = safeUrl(body.media?.url)
+    ? { type: body.media.type === 'video' ? 'video' : 'image', url: body.media.url, thumbUrl: safeUrl(body.media.thumbUrl), caption: plain(body.media.caption, 300) }
+    : undefined;
+  if (isSuper(user)) { p.isFeatured = !!body.isFeatured; p.isBreaking = !!body.isBreaking; }
+  if (isNew) { p.author = user._id; p.authorName = fullName(user); p.authorDesignation = plain(body.authorDesignation, 100) || user.designation; }
+  else if (body.authorDesignation !== undefined) p.authorDesignation = plain(body.authorDesignation, 100);
+  return p;
+}
+r.get('/news', async (req, res) => {
+  const page = Math.max(1, +req.query.page || 1), limit = 15;
+  const q = { ...own(req.user) };
+  if (req.query.status === 'draft') q.status = 'draft';
+  if (req.query.status === 'published') { q.status = 'published'; q.publishedAt = { $lte: new Date() }; }
+  if (req.query.status === 'scheduled') { q.status = 'published'; q.publishedAt = { $gt: new Date() }; }
+  if (oid(req.query.category)) q.category = req.query.category;
+  if (req.query.q) q.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const [items, total] = await Promise.all([
+    News.find(q).select('-content').sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
+    News.countDocuments(q),
+  ]);
+  res.json({ items, total, page, pages: Math.ceil(total / limit) });
+});
+r.get('/news/:id', async (req, res) => {
+  const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) }).populate('category', 'name slug subcategories').lean();
+  if (!n) return bad(res, 'পাওয়া যায়নি', 404);
+  res.json(n);
+});
+r.post('/news', async (req, res) => {
+  const p = await payload(req.body, req.user, true);
+  p.slug = await uniqueSlug(News, makeSlug(req.body.slug || p.title));
+  const n = await News.create(p);
+  log(req.user, p.status === 'published' ? 'খবর প্রকাশ' : 'ড্রাফট সংরক্ষণ', p.title);
+  res.status(201).json(n);
+});
+r.put('/news/:id', async (req, res) => {
+  const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
+  if (!n) return bad(res, 'পাওয়া যায়নি বা অনুমতি নেই', 404);
+  const p = await payload(req.body, req.user, false);
+  if (req.body.slug && makeSlug(req.body.slug) !== n.slug) p.slug = await uniqueSlug(News, makeSlug(req.body.slug), n._id);
+  if (!isSuper(req.user)) { p.isFeatured = n.isFeatured; p.isBreaking = n.isBreaking; }
+  n.set(p);
+  if (!p.media) n.media = undefined;
+  await n.save();
+  log(req.user, 'খবর সম্পাদনা', n.title);
+  res.json(n);
+});
+r.patch('/news/:id/status', async (req, res) => {
+  const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
+  if (!n) return bad(res, 'পাওয়া যায়নি', 404);
+  n.status = req.body.status === 'published' ? 'published' : 'draft';
+  if (n.status === 'published' && (!n.publishedAt || n.publishedAt > new Date())) n.publishedAt = new Date();
+  await n.save();
+  log(req.user, n.status === 'published' ? 'খবর প্রকাশ' : 'খবর আনপাবলিশ', n.title);
+  res.json(n);
+});
+r.delete('/news/:id', async (req, res) => {
+  const n = await News.findOneAndDelete({ _id: oid(req.params.id), ...own(req.user) });
+  if (!n) return bad(res, 'পাওয়া যায়নি', 404);
+  log(req.user, 'খবর মুছেছেন', n.title);
+  res.json({ ok: true });
+});
+
+/* ---------- Stats ---------- */
+r.get('/stats', async (req, res) => {
+  const o = own(req.user), now = new Date();
+  const [published, scheduled, draft, categories, users, views, recent, top, activity] = await Promise.all([
+    News.countDocuments({ ...o, status: 'published', publishedAt: { $lte: now } }),
+    News.countDocuments({ ...o, status: 'published', publishedAt: { $gt: now } }),
+    News.countDocuments({ ...o, status: 'draft' }),
+    Category.countDocuments(), isSuper(req.user) ? User.countDocuments() : 0,
+    News.aggregate([{ $match: o.author ? { author: o.author } : {} }, { $group: { _id: null, v: { $sum: '$views' } } }]),
+    News.find(o).select('title status publishedAt views authorName').sort({ updatedAt: -1 }).limit(8).lean(),
+    News.find(o).select('title views').sort({ views: -1 }).limit(5).lean(),
+    isSuper(req.user) ? ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean() : ActivityLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(10).lean(),
+  ]);
+  res.json({ published, scheduled, draft, categories, users, totalViews: views[0]?.v || 0, recent, top, activity });
+});
+
+/* ---------- Users (superadmin) ---------- */
+const DEFAULT_SU = () => process.env.SUPERADMIN_EMAIL?.toLowerCase();
+r.get('/users', superOnly, async (_q, res) => res.json(await User.find().sort({ createdAt: -1 }).lean()));
+r.post('/users', superOnly, async (req, res) => {
+  const { role, username, firstName, lastName, email, password, designation } = req.body;
+  if (!['admin', 'superadmin'].includes(role)) return bad(res, 'অবৈধ অ্যাক্সেস টাইপ');
+  if (!username || username.length < 3 || !firstName || !/^\S+@\S+\.\S+$/.test(email || '')) return bad(res, 'সব আবশ্যক তথ্য সঠিকভাবে দিন');
+  if (!password || password.length < 8) return bad(res, 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে');
+  if (await User.exists({ $or: [{ email: email.toLowerCase() }, { username }] })) return bad(res, 'ইমেইল বা ইউজারনেম ইতিমধ্যে আছে', 409);
+  let fb;
+  try { fb = await admin.auth().createUser({ email, password, displayName: `${firstName} ${lastName || ''}`.trim(), emailVerified: true }); }
+  catch (e) { return bad(res, 'Firebase: ' + e.message, 400); }
+  try {
+    const u = await User.create({ firebaseUid: fb.uid, email, username: plain(username, 30), firstName: plain(firstName, 60), lastName: plain(lastName, 60), role, designation: plain(designation, 100) });
+    log(req.user, 'ইউজার তৈরি', u.email);
+    res.status(201).json(u);
+  } catch (e) { await admin.auth().deleteUser(fb.uid).catch(() => {}); throw e; }
+});
+r.put('/users/:id', superOnly, async (req, res) => {
+  const u = await User.findById(oid(req.params.id));
+  if (!u) return bad(res, 'পাওয়া যায়নি', 404);
+  const self = String(u._id) === String(req.user._id);
+  const { role, active, firstName, lastName, designation, password } = req.body;
+  if (role && ['admin', 'superadmin'].includes(role)) {
+    if (self && role !== u.role) return bad(res, 'নিজের রোল পরিবর্তন করা যাবে না');
+    if (u.email === DEFAULT_SU() && role !== 'superadmin') return bad(res, 'ডিফল্ট সুপারঅ্যাডমিনের রোল পরিবর্তন করা যাবে না');
+    u.role = role;
+  }
+  if (active !== undefined) {
+    if ((self || u.email === DEFAULT_SU()) && !active) return bad(res, 'এই অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না');
+    u.active = !!active;
+    await admin.auth().updateUser(u.firebaseUid, { disabled: !u.active }).catch(() => {});
+  }
+  if (firstName) u.firstName = plain(firstName, 60);
+  if (lastName !== undefined) u.lastName = plain(lastName, 60);
+  if (designation !== undefined) u.designation = plain(designation, 100);
+  if (password) {
+    if (password.length < 8) return bad(res, 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষর');
+    await admin.auth().updateUser(u.firebaseUid, { password });
+  }
+  await u.save();
+  log(req.user, 'ইউজার আপডেট', u.email);
+  res.json(u);
+});
+r.delete('/users/:id', superOnly, async (req, res) => {
+  const u = await User.findById(oid(req.params.id));
+  if (!u) return bad(res, 'পাওয়া যায়নি', 404);
+  if (String(u._id) === String(req.user._id) || u.email === DEFAULT_SU()) return bad(res, 'এই ইউজার মুছে ফেলা যাবে না');
+  await admin.auth().deleteUser(u.firebaseUid).catch(() => {});
+  await u.deleteOne();
+  log(req.user, 'ইউজার মুছেছেন', u.email);
+  res.json({ ok: true });
+});
+
+/* ---------- Settings (superadmin) ---------- */
+const url = (v = '') => (/^(https?:\/\/|mailto:)/.test(v) ? String(v).slice(0, 500) : '');
+const clean = {
+  site: (v) => ({ siteName: plain(v.siteName, 60), tagline: plain(v.tagline, 120), description: plain(v.description, 300), logoUrl: safeUrl(v.logoUrl), ogImage: safeUrl(v.ogImage), showTicker: !!v.showTicker,
+    homeSections: (v.homeSections || []).map((s) => makeSlug(String(s))).slice(0, 12) }),
+  footer: (v) => ({ description: plain(v.description, 400), copyright: plain(v.copyright, 200), email: plain(v.email, 100), phone: plain(v.phone, 40), address: plain(v.address, 200),
+    importantCategories: (v.importantCategories || []).map((s) => makeSlug(String(s))).slice(0, 12) }),
+  social: (v) => (Array.isArray(v) ? v : []).slice(0, 20).map((s) => ({ platform: plain(s.platform, 40), url: url(s.url), icon: /^[a-z0-9 -]{3,60}$/i.test(s.icon || '') ? s.icon : 'fa-solid fa-link', active: !!s.active })).filter((s) => s.platform && s.url),
+  editorial: (v) => (Array.isArray(v) ? v : []).slice(0, 20).map((e) => ({ title: plain(e.title, 60), name: plain(e.name, 80), designation: plain(e.designation, 100) })).filter((e) => e.title),
+};
+r.get('/settings', superOnly, async (_q, res) => res.json(await getSettings()));
+r.put('/settings/:key', superOnly, async (req, res) => {
+  const fn = clean[req.params.key];
+  if (!fn) return bad(res, 'অবৈধ সেটিংস', 404);
+  const value = fn(req.body.value ?? {});
+  await Setting.findOneAndUpdate({ key: req.params.key }, { value }, { upsert: true });
+  log(req.user, 'সেটিংস আপডেট', req.params.key);
+  res.json(value);
+});
+
+/* ---------- Ads (superadmin) ---------- */
+r.get('/ads', superOnly, async (_q, res) => res.json(await Ad.find().sort({ createdAt: -1 }).lean()));
+r.post('/ads', superOnly, async (req, res) => {
+  const { title, imageUrl, link, position, active } = req.body;
+  if (!title || !safeUrl(imageUrl)) return bad(res, 'শিরোনাম ও ছবি আবশ্যক');
+  res.status(201).json(await Ad.create({ title: plain(title, 100), imageUrl: safeUrl(imageUrl), link: url(link), position: ['sidebar', 'header', 'inline'].includes(position) ? position : 'sidebar', active: active !== false }));
+});
+r.put('/ads/:id', superOnly, async (req, res) => {
+  const a = await Ad.findByIdAndUpdate(oid(req.params.id), { active: !!req.body.active }, { new: true });
+  a ? res.json(a) : bad(res, 'পাওয়া যায়নি', 404);
+});
+r.delete('/ads/:id', superOnly, async (req, res) => { await Ad.findByIdAndDelete(oid(req.params.id)); res.json({ ok: true }); });
+
+export default r;

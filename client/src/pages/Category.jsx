@@ -1,0 +1,29 @@
+import { useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import api from '../services/api.js';
+import SEO from '../components/SEO.jsx';
+import NewsCard, { CardSkeleton } from '../components/NewsCard.jsx';
+import Pagination from '../components/Pagination.jsx';
+import { useSite } from '../contexts/SiteContext.jsx';
+
+export default function Category() {
+  const { slug, sub } = useParams();
+  const [sp, setSp] = useSearchParams();
+  const page = +sp.get('page') || 1;
+  const { categories } = useSite();
+  const cat = categories.find((c) => c.slug === slug);
+  const subc = cat?.subcategories.find((s) => s.slug === sub);
+  const [data, setData] = useState(null);
+  useEffect(() => { setData(null); api.get('/news', { params: { category: slug, sub, page } }).then((r) => setData(r.data)); window.scrollTo(0, 0); }, [slug, sub, page]);
+  const title = subc ? `${cat.name} › ${subc.name}` : cat?.name || slug;
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-6">
+      <SEO title={title} description={cat?.description} />
+      <h1 className="section-title text-2xl"><span>{title}</span></h1>
+      {!data ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}</div>
+        : data.items.length === 0 ? <p className="py-16 text-center text-slate-500">এই বিভাগে এখনও কোনো খবর নেই।</p>
+        : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{data.items.map((n) => <NewsCard key={n._id} n={n} />)}</div>}
+      {data && <Pagination page={data.page} pages={data.pages} onChange={(p) => setSp({ page: p })} />}
+    </div>
+  );
+}

@@ -1,0 +1,21 @@
+import mongoose from 'mongoose';
+const s = new mongoose.Schema({
+  title: { type: String, required: true, trim: true, maxlength: 300 },
+  subtitle: { type: String, default: '', trim: true, maxlength: 400 },
+  slug: { type: String, required: true, unique: true },
+  content: { type: String, default: '' }, excerpt: { type: String, default: '' },
+  category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
+  subcategory: { type: mongoose.Schema.Types.ObjectId, default: null },
+  keywords: [{ type: String, trim: true }],
+  media: { type: { type: String, enum: ['image', 'video'] }, url: String, thumbUrl: String, caption: { type: String, default: '' } },
+  author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
+  authorName: { type: String, default: '' }, authorDesignation: { type: String, default: '' },
+  status: { type: String, enum: ['draft', 'published'], default: 'draft', index: true },
+  publishedAt: { type: Date, default: null }, // UTC. A future value = scheduled.
+  views: { type: Number, default: 0 },
+  isFeatured: { type: Boolean, default: false }, isBreaking: { type: Boolean, default: false },
+  isDemo: { type: Boolean, default: false, index: true },
+}, { timestamps: true });
+s.index({ status: 1, publishedAt: -1 });
+s.index({ keywords: 1 });
+export default mongoose.model('News', s);

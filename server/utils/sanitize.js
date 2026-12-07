@@ -1,0 +1,15 @@
+import sanitizeHtml from 'sanitize-html';
+const color = [/^#[0-9a-f]{3,8}$/i, /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/i];
+export const cleanHtml = (html = '') =>
+  sanitizeHtml(String(html), {
+    allowedTags: ['p','br','strong','b','em','i','u','s','h2','h3','h4','blockquote','ul','ol','li','a','img','hr','span','iframe','pre','code'],
+    allowedAttributes: {
+      '*': ['class'], a: ['href', 'target', 'rel'], img: ['src', 'alt'],
+      iframe: ['src', 'width', 'height', 'allowfullscreen', 'frameborder'], span: ['style'], p: ['style'],
+    },
+    allowedStyles: { '*': { color, 'background-color': color } },
+    allowedSchemes: ['http', 'https', 'mailto'],
+    allowedIframeHostnames: ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com'],
+    transformTags: { a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer nofollow', target: '_blank' }) },
+  });
+export const plain = (s = '', max = 300) => sanitizeHtml(String(s), { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, ' ').trim().slice(0, max);

@@ -1,0 +1,51 @@
+import { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import api, { errMsg } from '../services/api.js';
+import { Spinner, Badge, PageHead, Confirm } from './ui.jsx';
+import Pagination from '../components/Pagination.jsx';
+import { useToast } from '../components/Toast.jsx';
+import { fmtDate, newsPath } from '../utils/format.js';
+export default function NewsList() {
+  const toast = useToast();
+  const [d, setD] = useState(null);
+  const [cats, setCats] = useState([]);
+  const [f, setF] = useState({ q: '', status: '', category: '', page: 1 });
+  const [del, setDel] = useState(null);
+  const load = useCallback(() => api.get('/admin/news', { params: f }).then((r) => setD(r.data)), [f]);
+  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
+  useEffect(() => { api.get('/admin/categories').then((r) => setCats(r.data)); }, []);
+  const status = async (n, s) => { try { await api.patch(`/admin/news/${n._id}/status`, { status: s }); toast.success('আপডেট হয়েছে'); load(); } catch (e) { toast.error(errMsg(e)); } };
+  const remove = async () => { try { await api.delete(`/admin/news/${del._id}`); toast.success('মুছে ফেলা হয়েছে'); setDel(null); load(); } catch (e) { toast.error(errMsg(e)); } };
+  const set = (k, v) => setF({ ...f, [k]: v, page: k === 'page' ? v : 1 });
+  return (
+    <>
+      <PageHead title="সব নিউজ"><Link to="/admin/news/new" className="btn-primary"><i className="fa-solid fa-plus" /> নতুন</Link></PageHead>
+      <div className="card p-3 mb-4 grid gap-2 sm:grid-cols-3">
+        <input className="input" placeholder="শিরোনাম খুঁজুন…" value={f.q} onChange={(e) => set('q', e.target.value)} />
+        <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="">সব অবস্থা</option><option value="published">প্রকাশিত</option><option value="draft">ড্রাফট</option><option value="scheduled">নির্ধারিত</option></select>
+        <select className="input" value={f.category} onChange={(e) => set('category', e.target.value)}><option value="">সব ক্যাটাগরি</option>{cats.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select>
+      </div>
+      {!d ? <Spinner /> : (
+        <div className="card overflow-x-auto">
+          <table className="w-full text-sm min-w-[700px]">
+            <thead className="text-left bg-slate-50 dark:bg-night"><tr><th className="p-3">শিরোনাম</th><th>ক্যাটাগরি</th><th>লেখক</th><th>অবস্থা</th><th>সময়</th><th className="text-right p-3">অ্যাকশন</th></tr></thead>
+            <tbody>{d.items.map((n) => (
+              <tr key={n._id} className="border-t border-slate-100 dark:border-night-line">
+                <td className="p-3 max-w-xs"><Link to={`/admin/news/${n._id}/edit`} className="font-semibold hover:text-brand line-clamp-2">{n.title}</Link>{n.isDemo && <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 rounded ml-1">ডেমো</span>}</td>
+                <td>{n.category?.name}</td><td>{n.authorName}</td><td><Badge status={n.status} publishedAt={n.publishedAt} /></td><td className="meta">{fmtDate(n.publishedAt || n.updatedAt)}</td>
+                <td className="p-3 text-right whitespace-nowrap space-x-1">
+                  {n.status === 'published' && <a href={newsPath(n.slug)} target="_blank" rel="noreferrer" title="দেখুন" className="btn-ghost !p-2"><i className="fa-solid fa-eye" /></a>}
+                  <Link to={`/admin/news/${n._id}/edit`} title="সম্পাদনা" className="btn-ghost !p-2"><i className="fa-solid fa-pen" /></Link>
+                  {n.status === 'published' ? <button title="আনপাবলিশ" onClick={() => status(n, 'draft')} className="btn-ghost !p-2"><i className="fa-solid fa-eye-slash" /></button> : <button title="প্রকাশ" onClick={() => status(n, 'published')} className="btn-ghost !p-2"><i className="fa-solid fa-upload" /></button>}
+                  <button title="মুছুন" onClick={() => setDel(n)} className="btn-ghost !p-2 text-red-600"><i className="fa-solid fa-trash" /></button>
+                </td>
+              </tr>))}</tbody>
+          </table>
+          {d.items.length === 0 && <p className="p-8 text-center text-slate-500">কোনো নিউজ পাওয়া যায়নি</p>}
+        </div>
+      )}
+      {d && <Pagination page={d.page} pages={d.pages} onChange={(p) => set('page', p)} />}
+      <Confirm open={!!del} onClose={() => setDel(null)} onYes={remove} text={`“${del?.title}” স্থায়ীভাবে মুছে ফেলা হবে।`} />
+    </>
+  );
+}

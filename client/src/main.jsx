@@ -1,0 +1,18 @@
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
+import '@fortawesome/fontawesome-free/css/all.min.css';
+import 'react-quill/dist/quill.snow.css';
+import './index.css';
+import App from './App.jsx';
+import { ThemeProvider } from './contexts/ThemeContext.jsx';
+import { AuthProvider } from './contexts/AuthContext.jsx';
+import { SiteProvider } from './contexts/SiteContext.jsx';
+import { ToastProvider } from './components/Toast.jsx';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <HelmetProvider><BrowserRouter><ThemeProvider><ToastProvider><AuthProvider><SiteProvider><App /></SiteProvider></AuthProvider></ToastProvider></ThemeProvider></BrowserRouter></HelmetProvider>
+  </React.StrictMode>
+);
