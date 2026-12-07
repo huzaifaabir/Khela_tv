@@ -52,6 +52,7 @@ export default function NewsForm() {
   };
   const isLive = orig?.status === 'published';
   const publishNow = () => save('published', null);
+  const submitForReview = () => save('pending', null);
   const preview = async () => { const d = await save(orig?.status || 'draft', null, { quiet: true }); if (d) window.open(`/admin/preview/${d._id}`, '_blank'); };
   const unpublish = async () => { await save('draft', null); };
   const remove = async () => { try { await api.delete(`/admin/news/${id}`); toast.success('মুছে ফেলা হয়েছে'); nav('/admin/news'); } catch (e) { toast.error(errMsg(e)); } };
@@ -72,13 +73,13 @@ export default function NewsForm() {
         <div className="space-y-4">
           <div className="card p-4 space-y-3">
             <h3 className="font-bold">প্রকাশনা</h3>
-            <button disabled={busy} onClick={publishNow} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> {isLive ? 'আপডেট করুন' : 'এখনই প্রকাশ করুন'}</button>
+            {isSuper ? <button disabled={busy} onClick={publishNow} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> {isLive ? 'আপডেট করুন' : 'এখনই প্রকাশ করুন'}</button> : <button disabled={busy} onClick={submitForReview} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> রিভিউর জন্য জমা দিন</button>}
             <div className="grid grid-cols-2 gap-2">
-              <button disabled={busy || isLive} onClick={() => save('draft', null)} className="btn-ghost" title={isLive ? 'প্রকাশিত নিউজ ড্রাফটে নিতে "আনপাবলিশ" ব্যবহার করুন' : ''}><i className="fa-regular fa-floppy-disk" /> ড্রাফট</button>
+              <button disabled={busy || isLive} onClick={() => save('draft', null)} className="btn-ghost"><i className="fa-regular fa-floppy-disk" /> ড্রাফট</button>
               <button disabled={busy} onClick={preview} className="btn-ghost"><i className="fa-solid fa-eye" /> প্রিভিউ</button>
             </div>
             {id && <div className="flex gap-2 border-t border-slate-200 dark:border-night-line pt-3">
-              {orig?.status === 'published' && <button disabled={busy} onClick={unpublish} className="btn-ghost flex-1"><i className="fa-solid fa-eye-slash" /> আনপাবলিশ</button>}
+              {isSuper && orig?.status === 'published' && <button disabled={busy} onClick={unpublish} className="btn-ghost flex-1"><i className="fa-solid fa-eye-slash" /> আনপাবলিশ</button>}
               <button onClick={() => setDel(true)} className="btn-ghost flex-1 text-red-600"><i className="fa-solid fa-trash" /> মুছুন</button>
             </div>}
           </div>
