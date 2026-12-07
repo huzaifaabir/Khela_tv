@@ -166,7 +166,8 @@ async function payload(body, user, isNew) {
 }
 r.get('/news', async (req, res) => {
   const page = Math.max(1, +req.query.page || 1), limit = 15;
-  const q = req.user.role === 'correspondent' ? { $or: [{ status: 'published' }, { author: req.user._id }] } : {};
+  const baseQ = req.user.role === 'correspondent' ? { $or: [{ status: 'published' }, { author: req.user._id }] } : {};
+  const q = { ...baseQ };
   if (['draft', 'pending', 'published'].includes(req.query.status)) q.status = req.query.status;
   if (req.query.author && isAdmin(req.user) && oid(req.query.author)) q.author = req.query.author;
   if (req.query.status === 'published') q.publishedAt = { $lte: new Date() };
@@ -175,7 +176,7 @@ r.get('/news', async (req, res) => {
   const [items, total, allTotal] = await Promise.all([
     News.find(q).select('-content').sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
     News.countDocuments(q),
-    News.countDocuments(q),
+    News.countDocuments(baseQ),
   ]);
   res.json({ items, total, allTotal, page, pages: Math.ceil(total / limit) });
 });
