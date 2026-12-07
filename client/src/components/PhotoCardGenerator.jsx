@@ -90,7 +90,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
     if (!cardRef.current) return;
     setBusy(true);
     try {
-      const blob = await renderPng(cardRef.current, Number(config.width) || 1080, Number(config.height) || 1080);
+      const blob = await renderPng(cardRef.current, Number(config.width) || 1080, Number(config.height) || 1080, config.fontUrl ? asset(config.fontUrl) : '');
       const file = new File([blob], `khela-tv-${article.slug}.png`, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] }) && navigator.share) await navigator.share({ files: [file], title: article.title });
       else if (navigator.share) await navigator.share({ title: article.title, text: article.title, url: window.location.href });
