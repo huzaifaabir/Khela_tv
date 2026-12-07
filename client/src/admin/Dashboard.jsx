@@ -9,7 +9,7 @@ export default function Dashboard() {
   const [s, setS] = useState(null);
   useEffect(() => { api.get('/admin/stats').then((r) => setS(r.data)); }, []);
   if (!s) return <Spinner />;
-  const cards = [['প্রকাশিত নিউজ', s.published, 'fa-circle-check', 'text-emerald-500'], ['ড্রাফট', s.draft, 'fa-file-pen', 'text-slate-500'], ['মোট ভিউ', s.totalViews, 'fa-eye', 'text-sky-500'], ['ক্যাটাগরি', s.categories, 'fa-folder-tree', 'text-brand'], ...(isSuper ? [['ইউজার', s.users, 'fa-users', 'text-violet-500']] : [])];
+  const cards = [['প্রকাশিত নিউজ', s.published, 'fa-circle-check', 'text-emerald-500'], ...(isSuper ? [['অনুমোদনের অপেক্ষায়', s.pending, 'fa-hourglass-half', 'text-amber-500']] : []), ['ড্রাফট', s.draft, 'fa-file-pen', 'text-slate-500'], ['মোট ভিউ', s.totalViews, 'fa-eye', 'text-sky-500'], ['ক্যাটাগরি', s.categories, 'fa-folder-tree', 'text-brand'], ...(isSuper ? [['ইউজার', s.users, 'fa-users', 'text-violet-500']] : [])];
   const max = Math.max(1, ...s.top.map((t) => t.views));
   return (
     <>
