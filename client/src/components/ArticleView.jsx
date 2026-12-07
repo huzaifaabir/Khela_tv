@@ -41,10 +41,8 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
         <div className="flex gap-2 my-4 no-print flex-wrap">
           <a className="btn bg-[#1877F2] text-white" target="_blank" rel="noopener noreferrer" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}><i className="fa-brands fa-facebook-f" /> শেয়ার</a>
           <button onClick={copy} className="btn-ghost"><i className="fa-regular fa-copy" /> লিংক কপি</button>
-          {a.media?.type === 'image' && !preview && <button onClick={() => setPhotoCardOpen((v) => !v)} className="btn-primary"><i className="fa-solid fa-panorama" /> ফটোকার্ড তৈরি করুন</button>}
           <button onClick={() => window.print()} className="btn-ghost"><i className="fa-solid fa-print" /> প্রিন্ট</button>
         </div>
-        {photoCardOpen && <PhotoCardGenerator article={a} onClose={() => setPhotoCardOpen(false)} />}
         {a.media?.url && (
           <figure className="mb-6">
             {a.media.type === 'video' ? <video src={asset(a.media.url)} controls preload="metadata" className="w-full rounded-xl bg-black" />
@@ -53,6 +51,8 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
           </figure>
         )}
         <div className="ql-snow"><div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: a.content }} /></div>
+        {a.media?.type === 'image' && !preview && <div className="mt-5 no-print"><button onClick={() => setPhotoCardOpen((v) => !v)} className="btn-primary"><i className="fa-solid fa-panorama" /> ফটোকার্ড তৈরি করুন</button></div>}
+        {photoCardOpen && <PhotoCardGenerator article={a} onClose={() => setPhotoCardOpen(false)} />}
         {a.keywords?.length > 0 && <div className="flex gap-2 flex-wrap mt-8">{a.keywords.map((k) => <Link key={k} to={`/search?q=${encodeURIComponent(k)}`} className="text-xs px-3 py-1 rounded-full bg-slate-200 dark:bg-night-line hover:bg-brand hover:text-white transition">#{k}</Link>)}</div>}
         {!preview && (prev || next) && (
           <div className="grid sm:grid-cols-2 gap-3 mt-8 no-print">
