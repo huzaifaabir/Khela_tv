@@ -124,7 +124,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
             <div style={{ position: 'absolute', left: '5%', right: '5%', top: '68%', bottom: '13%', overflow: 'hidden', padding: '0 3px', textAlign: 'center', fontSize: `${fontSize * scale}px`, fontWeight: bold ? 800 : 500, lineHeight: 1.3, color: headlineColor, textShadow: '0 1px 3px #000' }}>
               <div ref={headlineRef} contentEditable={isSuper} suppressContentEditableWarning onInput={updateHtml} onMouseUp={saveSelection} onKeyUp={saveSelection} style={{ outline: 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
             </div>
-            <div style={{ position: 'absolute', bottom: '2%', left: '4%', right: '4%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: `${Math.max(7, 13 * scale)}px`, fontWeight: 700, textShadow: '0 1px 3px #000' }}><span>KHELA.TV</span><span>www.khela.tv</span></div>
+
           </div>
           <p className="meta text-center mt-2">প্রিভিউ · {width} × {height} px</p>
         </div>
