@@ -1,9 +1,23 @@
 node_modules/
+
+# Environment files: keep only the example templates in Git
 .env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 *.local
+
+# Build output and local uploads
 client/dist/
 server/uploads/*
 !server/uploads/.gitkeep
+
+# Private Firebase credentials
 server/config/serviceAccountKey.json
 *serviceAccount*.json
+
+# Local/editor files
+.gitignore.backup
 .DS_Store
