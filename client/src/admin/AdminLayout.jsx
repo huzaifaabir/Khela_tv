@@ -18,7 +18,7 @@ export default function AdminLayout() {
   const [open, setOpen] = useState(false);
   const items = ITEMS.filter((i) => !i[3] || (i[3] === 'super' ? isSuper : isAdmin));
   const visibleItems = isCorrespondent ? items.filter((i) => ['/admin', '/admin/news/new', '/admin/news'].includes(i[0])) : items;
-  const out = async () => { await logout(); nav('/login'); };
+  const out = async () => { await logout(); nav('/admin', { replace: true }); };
   const Side = (
     <div className="flex flex-col h-full">
       <Link to="/" className="flex items-center gap-2 p-4 border-b border-white/10"><img src="/logo.png" className="h-9 w-9" alt="" />{!collapsed && <span className="font-bold text-white">Khela.tv</span>}</Link>
