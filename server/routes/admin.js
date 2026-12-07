@@ -12,7 +12,7 @@ import Category from '../models/Category.js';
 import Setting from '../models/Setting.js';
 import Ad from '../models/Ad.js';
 import ActivityLog from '../models/ActivityLog.js';
-import { auth, superOnly } from '../middleware/auth.js';
+import { auth, adminOnly, adminOnly } from '../middleware/auth.js';
 import { cleanHtml, plain } from '../utils/sanitize.js';
 import { makeSlug, uniqueSlug } from '../utils/slug.js';
 import { getSettings } from '../utils/settings.js';
@@ -20,6 +20,7 @@ import { getSettings } from '../utils/settings.js';
 const r = Router();
 r.use(auth);
 const isSuper = (u) => u.role === 'superadmin';
+const isAdmin = (u) => ['superadmin', 'admin'].includes(u.role);
 const fullName = (u) => `${u.firstName} ${u.lastName}`.trim();
 const log = (u, action, target = '') => ActivityLog.create({ user: u._id, userName: fullName(u), action, target }).catch(() => {});
 const oid = (v) => (mongoose.isValidObjectId(v) ? v : null);
@@ -69,12 +70,12 @@ r.post('/upload', upload.single('file'), async (req, res) => {
 
 /* ---------- Categories (read: all admins, write: superadmin) ---------- */
 r.get('/categories', async (_q, res) => res.json(await Category.find().sort({ order: 1 }).lean()));
-r.post('/categories/reorder', superOnly, async (req, res) => {
+r.post('/categories/reorder', adminOnly, async (req, res) => {
   const ids = (req.body.ids || []).filter(oid);
   await Category.bulkWrite(ids.map((id, i) => ({ updateOne: { filter: { _id: id }, update: { order: i } } })));
   res.json({ ok: true });
 });
-r.post('/categories', superOnly, async (req, res) => {
+r.post('/categories', adminOnly, async (req, res) => {
   const name = plain(req.body.name, 60);
   if (!name) return bad(res, 'নাম আবশ্যক');
   const last = await Category.findOne().sort({ order: -1 });
@@ -82,7 +83,7 @@ r.post('/categories', superOnly, async (req, res) => {
   log(req.user, 'ক্যাটাগরি যোগ', name);
   res.status(201).json(c);
 });
-r.put('/categories/:id', superOnly, async (req, res) => {
+r.put('/categories/:id', adminOnly, async (req, res) => {
   const c = await Category.findById(oid(req.params.id));
   if (!c) return bad(res, 'পাওয়া যায়নি', 404);
   if (req.body.name) c.name = plain(req.body.name, 60);
@@ -93,7 +94,7 @@ r.put('/categories/:id', superOnly, async (req, res) => {
   log(req.user, 'ক্যাটাগরি সম্পাদনা', c.name);
   res.json(c);
 });
-r.delete('/categories/:id', superOnly, async (req, res) => {
+r.delete('/categories/:id', adminOnly, async (req, res) => {
   const c = await Category.findById(oid(req.params.id));
   if (!c) return bad(res, 'পাওয়া যায়নি', 404);
   const count = await News.countDocuments({ category: c._id });
@@ -107,7 +108,7 @@ r.delete('/categories/:id', superOnly, async (req, res) => {
   log(req.user, 'ক্যাটাগরি মুছেছেন', c.name);
   res.json({ ok: true });
 });
-r.post('/categories/:id/subs', superOnly, async (req, res) => {
+r.post('/categories/:id/subs', adminOnly, async (req, res) => {
   const c = await Category.findById(oid(req.params.id));
   if (!c) return bad(res, 'পাওয়া যায়নি', 404);
   const name = plain(req.body.name, 60);
@@ -118,7 +119,7 @@ r.post('/categories/:id/subs', superOnly, async (req, res) => {
   await c.save();
   res.status(201).json(c);
 });
-r.put('/categories/:id/subs/:subId', superOnly, async (req, res) => {
+r.put('/categories/:id/subs/:subId', adminOnly, async (req, res) => {
   const c = await Category.findById(oid(req.params.id));
   const s = c?.subcategories.id(req.params.subId);
   if (!s) return bad(res, 'পাওয়া যায়নি', 404);
@@ -129,7 +130,7 @@ r.put('/categories/:id/subs/:subId', superOnly, async (req, res) => {
   await c.save();
   res.json(c);
 });
-r.delete('/categories/:id/subs/:subId', superOnly, async (req, res) => {
+r.delete('/categories/:id/subs/:subId', adminOnly, async (req, res) => {
   const c = await Category.findById(oid(req.params.id));
   if (!c) return bad(res, 'পাওয়া যায়নি', 404);
   await News.updateMany({ subcategory: req.params.subId }, { subcategory: null });
@@ -139,7 +140,7 @@ r.delete('/categories/:id/subs/:subId', superOnly, async (req, res) => {
 });
 
 /* ---------- News ---------- */
-const own = (u) => (isSuper(u) ? {} : { author: u._id });
+const own = (u) => (u.role === 'correspondent' ? { author: u._id } : {});
 async function payload(body, user, isNew) {
   const title = plain(body.title, 300);
   if (!title) throw Object.assign(new Error('শিরোনাম আবশ্যক'), { status: 400 });
@@ -151,14 +152,14 @@ async function payload(body, user, isNew) {
     title, subtitle: plain(body.subtitle, 400), content, excerpt: plain(content, 180),
     category: cat._id, subcategory: sub,
     keywords: [...new Set((body.keywords || []).map((k) => plain(k, 40)).filter(Boolean))].slice(0, 20),
-    status: isSuper(user) ? (body.status === 'published' ? 'published' : 'draft') : (body.status === 'draft' ? 'draft' : 'pending'),
+    status: isAdmin(user) ? (body.status === 'published' ? 'published' : 'draft') : (body.status === 'draft' ? 'draft' : 'pending'),
     publishedAt: null,
   };
   if (p.status === 'published') p.publishedAt = new Date();
   p.media = safeUrl(body.media?.url)
     ? { type: body.media.type === 'video' ? 'video' : 'image', url: body.media.url, thumbUrl: safeUrl(body.media.thumbUrl), caption: plain(body.media.caption, 300) }
     : undefined;
-  if (isSuper(user)) { p.isFeatured = !!body.isFeatured; p.isBreaking = !!body.isBreaking; }
+  if (isAdmin(user)) { p.isFeatured = !!body.isFeatured; p.isBreaking = !!body.isBreaking; }
   if (isNew) { p.author = user._id; p.authorName = fullName(user); p.authorDesignation = plain(body.authorDesignation, 100) || user.designation; }
   else if (body.authorDesignation !== undefined) p.authorDesignation = plain(body.authorDesignation, 100);
   return p;
@@ -167,14 +168,16 @@ r.get('/news', async (req, res) => {
   const page = Math.max(1, +req.query.page || 1), limit = 15;
   const q = { ...own(req.user) };
   if (['draft', 'pending', 'published'].includes(req.query.status)) q.status = req.query.status;
+  if (req.query.author && isAdmin(req.user) && oid(req.query.author)) q.author = req.query.author;
   if (req.query.status === 'published') q.publishedAt = { $lte: new Date() };
   if (oid(req.query.category)) q.category = req.query.category;
   if (req.query.q) q.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-  const [items, total] = await Promise.all([
+  const [items, total, allTotal] = await Promise.all([
     News.find(q).select('-content').sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
     News.countDocuments(q),
+    News.countDocuments(own(req.user)),
   ]);
-  res.json({ items, total, page, pages: Math.ceil(total / limit) });
+  res.json({ items, total, allTotal, page, pages: Math.ceil(total / limit) });
 });
 r.get('/news/:id', async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) }).populate('category', 'name slug subcategories').lean();
@@ -194,14 +197,14 @@ r.put('/news/:id', async (req, res) => {
   const p = await payload(req.body, req.user, false);
   p.publishedAt = p.status === 'published' ? (n.status === 'published' && n.publishedAt ? n.publishedAt : new Date()) : null;
   if (req.body.slug && makeSlug(req.body.slug) !== n.slug) p.slug = await uniqueSlug(News, makeSlug(req.body.slug), n._id);
-  if (!isSuper(req.user)) { p.isFeatured = n.isFeatured; p.isBreaking = n.isBreaking; }
+  if (!isAdmin(req.user)) { p.isFeatured = n.isFeatured; p.isBreaking = n.isBreaking; }
   n.set(p);
   if (!p.media) n.media = undefined;
   await n.save();
   log(req.user, 'খবর সম্পাদনা', n.title);
   res.json(n);
 });
-r.patch('/news/:id/status', superOnly, async (req, res) => {
+r.patch('/news/:id/status', adminOnly, async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
   if (!n) return bad(res, 'পাওয়া যায়নি', 404);
   const nextStatus = req.body.status === 'published' ? 'published' : 'draft';
@@ -235,12 +238,20 @@ r.get('/stats', async (req, res) => {
   res.json({ published, draft, pending, categories, users, totalViews: views[0]?.v || 0, recent, top, activity });
 });
 
+/* ---------- Correspondent statistics (admin) ---------- */
+r.get('/reporters', adminOnly, async (_q, res) => {
+  const counts = await News.aggregate([{ $match: { author: { $ne: null } } }, { $group: { _id: '$author', totalPosts: { $sum: 1 } } }]);
+  const users = await User.find({ role: 'correspondent' }).select('firstName lastName designation active').sort({ firstName: 1 }).lean();
+  const byId = new Map(counts.map((x) => [String(x._id), x.totalPosts]));
+  res.json(users.map((u) => ({ ...u, totalPosts: byId.get(String(u._id)) || 0 })));
+});
+
 /* ---------- Users (superadmin) ---------- */
 const DEFAULT_SU = () => process.env.SUPERADMIN_EMAIL?.toLowerCase();
 r.get('/users', superOnly, async (_q, res) => res.json(await User.find().sort({ createdAt: -1 }).lean()));
 r.post('/users', superOnly, async (req, res) => {
   const { role, username, firstName, lastName, email, password, designation } = req.body;
-  if (!['admin', 'superadmin'].includes(role)) return bad(res, 'অবৈধ অ্যাক্সেস টাইপ');
+  if (!['admin', 'superadmin', 'correspondent'].includes(role)) return bad(res, 'অবৈধ অ্যাক্সেস টাইপ');
   if (!username || username.length < 3 || !firstName || !/^\S+@\S+\.\S+$/.test(email || '')) return bad(res, 'সব আবশ্যক তথ্য সঠিকভাবে দিন');
   if (!password || password.length < 8) return bad(res, 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে');
   if (await User.exists({ $or: [{ email: email.toLowerCase() }, { username }] })) return bad(res, 'ইমেইল বা ইউজারনেম ইতিমধ্যে আছে', 409);
@@ -258,13 +269,14 @@ r.put('/users/:id', superOnly, async (req, res) => {
   if (!u) return bad(res, 'পাওয়া যায়নি', 404);
   const self = String(u._id) === String(req.user._id);
   const { role, active, firstName, lastName, designation, password } = req.body;
-  if (role && ['admin', 'superadmin'].includes(role)) {
+  if (role && ['admin', 'superadmin', 'correspondent'].includes(role)) {
     if (self && role !== u.role) return bad(res, 'নিজের রোল পরিবর্তন করা যাবে না');
-    if (u.email === DEFAULT_SU() && role !== 'superadmin') return bad(res, 'ডিফল্ট সুপারঅ্যাডমিনের রোল পরিবর্তন করা যাবে না');
+    if (u.role === 'superadmin' && role !== 'superadmin' && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
     u.role = role;
   }
   if (active !== undefined) {
-    if ((self || u.email === DEFAULT_SU()) && !active) return bad(res, 'এই অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না');
+    if (self && !active) return bad(res, 'নিজের অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না');
+    if (u.role === 'superadmin' && !active && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
     u.active = !!active;
     await admin.auth().updateUser(u.firebaseUid, { disabled: !u.active }).catch(() => {});
   }
@@ -282,7 +294,8 @@ r.put('/users/:id', superOnly, async (req, res) => {
 r.delete('/users/:id', superOnly, async (req, res) => {
   const u = await User.findById(oid(req.params.id));
   if (!u) return bad(res, 'পাওয়া যায়নি', 404);
-  if (String(u._id) === String(req.user._id) || u.email === DEFAULT_SU()) return bad(res, 'এই ইউজার মুছে ফেলা যাবে না');
+  if (String(u._id) === String(req.user._id)) return bad(res, 'নিজের অ্যাকাউন্ট মুছে ফেলা যাবে না');
+  if (u.role === 'superadmin' && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
   await admin.auth().deleteUser(u.firebaseUid).catch(() => {});
   await u.deleteOne();
   log(req.user, 'ইউজার মুছেছেন', u.email);
@@ -313,8 +326,8 @@ const clean = {
     headlineColor: /^#[0-9a-f]{6}$/i.test(v.headlineColor || '') ? v.headlineColor : '#ffffff',
   }),
 };
-r.get('/settings', superOnly, async (_q, res) => res.json(await getSettings()));
-r.put('/settings/:key', superOnly, async (req, res) => {
+r.get('/settings', adminOnly, async (_q, res) => res.json(await getSettings()));
+r.put('/settings/:key', adminOnly, async (req, res) => {
   const fn = clean[req.params.key];
   if (!fn) return bad(res, 'অবৈধ সেটিংস', 404);
   const value = fn(req.body.value ?? {});
@@ -324,16 +337,16 @@ r.put('/settings/:key', superOnly, async (req, res) => {
 });
 
 /* ---------- Ads (superadmin) ---------- */
-r.get('/ads', superOnly, async (_q, res) => res.json(await Ad.find().sort({ createdAt: -1 }).lean()));
-r.post('/ads', superOnly, async (req, res) => {
+r.get('/ads', adminOnly, async (_q, res) => res.json(await Ad.find().sort({ createdAt: -1 }).lean()));
+r.post('/ads', adminOnly, async (req, res) => {
   const { title, imageUrl, link, position, active } = req.body;
   if (!title || !safeUrl(imageUrl)) return bad(res, 'শিরোনাম ও ছবি আবশ্যক');
   res.status(201).json(await Ad.create({ title: plain(title, 100), imageUrl: safeUrl(imageUrl), link: url(link), position: ['sidebar', 'header', 'inline'].includes(position) ? position : 'sidebar', active: active !== false }));
 });
-r.put('/ads/:id', superOnly, async (req, res) => {
+r.put('/ads/:id', adminOnly, async (req, res) => {
   const a = await Ad.findByIdAndUpdate(oid(req.params.id), { active: !!req.body.active }, { new: true });
   a ? res.json(a) : bad(res, 'পাওয়া যায়নি', 404);
 });
-r.delete('/ads/:id', superOnly, async (req, res) => { await Ad.findByIdAndDelete(oid(req.params.id)); res.json({ ok: true }); });
+r.delete('/ads/:id', adminOnly, async (req, res) => { await Ad.findByIdAndDelete(oid(req.params.id)); res.json({ ok: true }); });
 
 export default r;
