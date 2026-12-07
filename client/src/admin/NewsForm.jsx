@@ -45,7 +45,7 @@ export default function NewsForm() {
       const body = { ...f, status };
       const { data } = id ? await api.put(`/admin/news/${id}`, body) : await api.post('/admin/news', body);
       setOrig(data);
-      if (!quiet) toast.success(status === 'published' ? 'প্রকাশিত হয়েছে' : 'ড্রাফট সংরক্ষিত');
+      if (!quiet) toast.success(status === 'published' ? 'প্রকাশিত হয়েছে' : status === 'pending' ? 'রিভিউর জন্য জমা হয়েছে' : 'ড্রাফট সংরক্ষিত');
       if (!id) nav(`/admin/news/${data._id}/edit`, { replace: true });
       setBusy(false);
       return data;
