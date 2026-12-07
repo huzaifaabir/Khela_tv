@@ -144,7 +144,7 @@ async function payload(body, user, isNew) {
     title, subtitle: plain(body.subtitle, 400), content, excerpt: plain(content, 180),
     category: cat._id, subcategory: sub,
     keywords: [...new Set((body.keywords || []).map((k) => plain(k, 40)).filter(Boolean))].slice(0, 20),
-    status: body.status === 'published' ? 'published' : 'draft',
+    status: isSuper(user) ? (body.status === 'published' ? 'published' : 'draft') : (body.status === 'draft' ? 'draft' : 'pending'),
     publishedAt: null,
   };
   if (p.status === 'published') p.publishedAt = new Date();
@@ -159,8 +159,8 @@ async function payload(body, user, isNew) {
 r.get('/news', async (req, res) => {
   const page = Math.max(1, +req.query.page || 1), limit = 15;
   const q = { ...own(req.user) };
-  if (req.query.status === 'draft') q.status = 'draft';
-  if (req.query.status === 'published') { q.status = 'published'; q.publishedAt = { $lte: new Date() }; }
+  if (['draft', 'pending', 'published'].includes(req.query.status)) q.status = req.query.status;
+  if (req.query.status === 'published') q.publishedAt = { $lte: new Date() };
   if (oid(req.query.category)) q.category = req.query.category;
   if (req.query.q) q.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const [items, total] = await Promise.all([
@@ -194,7 +194,7 @@ r.put('/news/:id', async (req, res) => {
   log(req.user, 'খবর সম্পাদনা', n.title);
   res.json(n);
 });
-r.patch('/news/:id/status', async (req, res) => {
+r.patch('/news/:id/status', superOnly, async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
   if (!n) return bad(res, 'পাওয়া যায়নি', 404);
   const nextStatus = req.body.status === 'published' ? 'published' : 'draft';
@@ -215,16 +215,17 @@ r.delete('/news/:id', async (req, res) => {
 /* ---------- Stats ---------- */
 r.get('/stats', async (req, res) => {
   const o = own(req.user), now = new Date();
-  const [published, draft, categories, users, views, recent, top, activity] = await Promise.all([
+  const [published, draft, pending, categories, users, views, recent, top, activity] = await Promise.all([
     News.countDocuments({ ...o, status: 'published' }),
     News.countDocuments({ ...o, status: 'draft' }),
+    News.countDocuments({ ...o, status: 'pending' }),
     Category.countDocuments(), isSuper(req.user) ? User.countDocuments() : 0,
     News.aggregate([{ $match: o.author ? { author: o.author } : {} }, { $group: { _id: null, v: { $sum: '$views' } } }]),
     News.find(o).select('title status publishedAt views authorName').sort({ updatedAt: -1 }).limit(8).lean(),
     News.find(o).select('title views').sort({ views: -1 }).limit(5).lean(),
     isSuper(req.user) ? ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean() : ActivityLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(10).lean(),
   ]);
-  res.json({ published, draft, categories, users, totalViews: views[0]?.v || 0, recent, top, activity });
+  res.json({ published, draft, pending, categories, users, totalViews: views[0]?.v || 0, recent, top, activity });
 });
 
 /* ---------- Users (superadmin) ---------- */
