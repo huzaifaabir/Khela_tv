@@ -3,7 +3,6 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useSite } from '../contexts/SiteContext.jsx';
 import { useTheme } from '../contexts/ThemeContext.jsx';
-import { useAuth } from '../contexts/AuthContext.jsx';
 import api, { asset } from '../services/api.js';
 import { catPath, newsPath, fmtShort } from '../utils/format.js';
 
@@ -32,7 +31,6 @@ function SearchBox({ onClose }) {
 export default function Header() {
   const { categories, settings } = useSite();
   const { theme, toggle } = useTheme();
-  const { profile } = useAuth();
   const [mobile, setMobile] = useState(false);
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState(false);
@@ -69,7 +67,6 @@ export default function Header() {
         <div className="flex items-center gap-1 ml-auto lg:ml-0">
           <button onClick={() => setSearch(!search)} className="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="সার্চ"><i className="fa-solid fa-magnifying-glass" /></button>
           <button onClick={toggle} className="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="থিম"><i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-accent' : 'fa-moon'}`} /></button>
-          <Link to={profile ? '/admin' : '/login'} className="btn-primary !py-1.5 ml-1 hidden sm:inline-flex"><i className="fa-solid fa-user" /> {profile ? 'ড্যাশবোর্ড' : 'লগইন'}</Link>
           <button onClick={() => setMobile(true)} className="lg:hidden w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="মেনু"><i className="fa-solid fa-bars" /></button>
         </div>
       </div>
@@ -90,7 +87,6 @@ export default function Header() {
                   {openSub === c._id && <div className="pl-4 pb-2">{c.subcategories.map((s) => <Link key={s._id} to={catPath(c.slug, s.slug)} onClick={() => setMobile(false)} className="block py-1.5 text-sm text-slate-600 dark:text-slate-300">{s.name}</Link>)}</div>}
                 </div>
               ))}
-              <Link to={profile ? '/admin' : '/login'} onClick={() => setMobile(false)} className="btn-primary w-full mt-4"><i className="fa-solid fa-user" /> {profile ? 'ড্যাশবোর্ড' : 'লগইন'}</Link>
             </motion.div>
           </>
         )}
