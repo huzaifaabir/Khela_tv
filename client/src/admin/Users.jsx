@@ -38,14 +38,14 @@ export default function Users() {
           </tr>))}</tbody></table></div>
       <Modal wide open={!!form} onClose={() => setForm(null)} title={form?._id ? 'ইউজার সম্পাদনা' : 'নতুন ইউজার'}>
         {form && <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="অ্যাক্সেস টাইপ"><select className="input" value={form.role} onChange={(e) => set('role', e.target.value)}><option value="correspondent">প্রতিনিধি</option><option value="admin">অ্যাডমিন</option><option value="superadmin">সুপার অ্যাডমিন</option></select></Field>
+          <Field label="অ্যাক্সেস টাইপ"><select className="input" disabled={form._id === profile._id} value={form.role} onChange={(e) => set('role', e.target.value)}><option value="correspondent">প্রতিনিধি</option><option value="admin">অ্যাডমিন</option><option value="superadmin">সুপার অ্যাডমিন</option></select></Field>
           <Field label="ইউজারনেম"><input className="input" disabled={!!form._id} value={form.username} onChange={(e) => set('username', e.target.value)} /></Field>
           <Field label="প্রথম নাম"><input className="input" value={form.firstName} onChange={(e) => set('firstName', e.target.value)} /></Field>
           <Field label="শেষ নাম"><input className="input" value={form.lastName} onChange={(e) => set('lastName', e.target.value)} /></Field>
           <Field label="ইমেইল"><input type="email" className="input" disabled={!!form._id} value={form.email} onChange={(e) => set('email', e.target.value)} /></Field>
           <Field label={form._id ? 'নতুন পাসওয়ার্ড (ঐচ্ছিক)' : 'পাসওয়ার্ড (কমপক্ষে ৮)'}><input type="password" autoComplete="new-password" className="input" value={form.password} onChange={(e) => set('password', e.target.value)} /></Field>
           <div className="sm:col-span-2"><Field label="পদবি (নিউজে দেখাবে)"><input className="input" placeholder="যেমন: ঢাকা জেলা প্রতিনিধি" value={form.designation} onChange={(e) => set('designation', e.target.value)} /></Field></div>
-          {form._id && <Toggle checked={form.active} onChange={(v) => set('active', v)} label="অ্যাকাউন্ট সক্রিয়" />}
+          {form._id && form._id !== profile._id && <Toggle checked={form.active} onChange={(v) => set('active', v)} label="অ্যাকাউন্ট সক্রিয়" />}
           <div className="sm:col-span-2 flex justify-end gap-2"><button className="btn-ghost" onClick={() => setForm(null)}>বাতিল</button><button className="btn-primary" onClick={save}>{form._id ? 'আপডেট' : 'তৈরি করুন'}</button></div>
         </div>}
       </Modal>
