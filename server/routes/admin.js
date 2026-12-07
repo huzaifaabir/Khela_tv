@@ -12,7 +12,7 @@ import Category from '../models/Category.js';
 import Setting from '../models/Setting.js';
 import Ad from '../models/Ad.js';
 import ActivityLog from '../models/ActivityLog.js';
-import { auth, adminOnly, adminOnly } from '../middleware/auth.js';
+import { auth, adminOnly, superOnly } from '../middleware/auth.js';
 import { cleanHtml, plain } from '../utils/sanitize.js';
 import { makeSlug, uniqueSlug } from '../utils/slug.js';
 import { getSettings } from '../utils/settings.js';
