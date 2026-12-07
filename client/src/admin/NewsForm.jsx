@@ -6,7 +6,6 @@ import { useToast } from '../components/Toast.jsx';
 import MediaUploader from './MediaUploader.jsx';
 import RichEditor from './RichEditor.jsx';
 import { Spinner, PageHead, Field, Toggle, Badge, Confirm } from './ui.jsx';
-import { toDhakaInput, fromDhakaInput } from '../utils/format.js';
 
 const EMPTY = { title: '', subtitle: '', slug: '', content: '', category: '', subcategory: '', keywords: [], media: null, authorDesignation: '', isFeatured: false, isBreaking: false };
 
@@ -19,7 +18,6 @@ export default function NewsForm() {
   const [orig, setOrig] = useState(null);
   const [cats, setCats] = useState([]);
   const [kw, setKw] = useState('');
-  const [when, setWhen] = useState('');
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(!id);
   const [del, setDel] = useState(false);
@@ -31,7 +29,6 @@ export default function NewsForm() {
     api.get(`/admin/news/${id}`).then(({ data: n }) => {
       setOrig(n);
       setF({ title: n.title, subtitle: n.subtitle || '', slug: n.slug, content: n.content, category: n.category._id, subcategory: n.subcategory || '', keywords: n.keywords || [], media: n.media || null, authorDesignation: n.authorDesignation || '', isFeatured: n.isFeatured, isBreaking: n.isBreaking });
-      if (n.publishedAt && new Date(n.publishedAt) > new Date()) setWhen(toDhakaInput(n.publishedAt));
       setReady(true);
     }).catch(() => { toast.error('নিউজ পাওয়া যায়নি'); nav('/admin/news'); });
   }, [id]); // eslint-disable-line
@@ -44,23 +41,18 @@ export default function NewsForm() {
     if (!f.category) { toast.error('ক্যাটাগরি নির্বাচন করুন'); return null; }
     setBusy(true);
     try {
-      const body = { ...f, status, publishedAt };
+      const body = { ...f, status };
       const { data } = id ? await api.put(`/admin/news/${id}`, body) : await api.post('/admin/news', body);
       setOrig(data);
-      if (!quiet) toast.success(status === 'published' ? (new Date(data.publishedAt) > new Date() ? 'প্রকাশনা নির্ধারিত হয়েছে' : 'প্রকাশিত হয়েছে') : 'ড্রাফট সংরক্ষিত');
+      if (!quiet) toast.success(status === 'published' ? 'প্রকাশিত হয়েছে' : 'ড্রাফট সংরক্ষিত');
       if (!id) nav(`/admin/news/${data._id}/edit`, { replace: true });
       setBusy(false);
       return data;
     } catch (e) { toast.error(errMsg(e)); setBusy(false); return null; }
   };
-  const isLive = orig?.status === 'published' && new Date(orig.publishedAt) <= new Date();
-  const publishNow = () => save('published', isLive ? orig.publishedAt : new Date().toISOString());
-  const schedule = () => {
-    const iso = fromDhakaInput(when);
-    if (!iso || new Date(iso) <= new Date()) return toast.error('ভবিষ্যতের সময় নির্বাচন করুন');
-    save('published', iso);
-  };
-  const preview = async () => { const d = await save(orig?.status || 'draft', orig?.publishedAt || null, { quiet: true }); if (d) window.open(`/admin/preview/${d._id}`, '_blank'); };
+  const isLive = orig?.status === 'published';
+  const publishNow = () => save('published', null);
+  const preview = async () => { const d = await save(orig?.status || 'draft', null, { quiet: true }); if (d) window.open(`/admin/preview/${d._id}`, '_blank'); };
   const unpublish = async () => { await save('draft', null); };
   const remove = async () => { try { await api.delete(`/admin/news/${id}`); toast.success('মুছে ফেলা হয়েছে'); nav('/admin/news'); } catch (e) { toast.error(errMsg(e)); } };
 
@@ -84,11 +76,6 @@ export default function NewsForm() {
             <div className="grid grid-cols-2 gap-2">
               <button disabled={busy || isLive} onClick={() => save('draft', null)} className="btn-ghost" title={isLive ? 'প্রকাশিত নিউজ ড্রাফটে নিতে "আনপাবলিশ" ব্যবহার করুন' : ''}><i className="fa-regular fa-floppy-disk" /> ড্রাফট</button>
               <button disabled={busy} onClick={preview} className="btn-ghost"><i className="fa-solid fa-eye" /> প্রিভিউ</button>
-            </div>
-            <div className="border-t border-slate-200 dark:border-night-line pt-3">
-              <label className="label">নির্ধারিত প্রকাশনা (ঢাকা সময়)</label>
-              <input type="datetime-local" className="input" value={when} onChange={(e) => setWhen(e.target.value)} />
-              <button disabled={busy || !when} onClick={schedule} className="btn-ghost w-full mt-2"><i className="fa-regular fa-calendar-check" /> সময় নির্ধারণ করুন</button>
             </div>
             {id && <div className="flex gap-2 border-t border-slate-200 dark:border-night-line pt-3">
               {orig?.status === 'published' && <button disabled={busy} onClick={unpublish} className="btn-ghost flex-1"><i className="fa-solid fa-eye-slash" /> আনপাবলিশ</button>}
