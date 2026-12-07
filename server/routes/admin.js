@@ -144,9 +144,9 @@ async function payload(body, user, isNew) {
     category: cat._id, subcategory: sub,
     keywords: [...new Set((body.keywords || []).map((k) => plain(k, 40)).filter(Boolean))].slice(0, 20),
     status: body.status === 'published' ? 'published' : 'draft',
-    publishedAt: body.publishedAt && !isNaN(new Date(body.publishedAt)) ? new Date(body.publishedAt) : null,
+    publishedAt: null,
   };
-  if (p.status === 'published' && !p.publishedAt) p.publishedAt = new Date();
+  if (p.status === 'published') p.publishedAt = new Date();
   p.media = safeUrl(body.media?.url)
     ? { type: body.media.type === 'video' ? 'video' : 'image', url: body.media.url, thumbUrl: safeUrl(body.media.thumbUrl), caption: plain(body.media.caption, 300) }
     : undefined;
@@ -160,7 +160,6 @@ r.get('/news', async (req, res) => {
   const q = { ...own(req.user) };
   if (req.query.status === 'draft') q.status = 'draft';
   if (req.query.status === 'published') { q.status = 'published'; q.publishedAt = { $lte: new Date() }; }
-  if (req.query.status === 'scheduled') { q.status = 'published'; q.publishedAt = { $gt: new Date() }; }
   if (oid(req.query.category)) q.category = req.query.category;
   if (req.query.q) q.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const [items, total] = await Promise.all([
@@ -185,6 +184,7 @@ r.put('/news/:id', async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
   if (!n) return bad(res, 'পাওয়া যায়নি বা অনুমতি নেই', 404);
   const p = await payload(req.body, req.user, false);
+  p.publishedAt = p.status === 'published' ? (n.status === 'published' && n.publishedAt ? n.publishedAt : new Date()) : null;
   if (req.body.slug && makeSlug(req.body.slug) !== n.slug) p.slug = await uniqueSlug(News, makeSlug(req.body.slug), n._id);
   if (!isSuper(req.user)) { p.isFeatured = n.isFeatured; p.isBreaking = n.isBreaking; }
   n.set(p);
@@ -196,8 +196,10 @@ r.put('/news/:id', async (req, res) => {
 r.patch('/news/:id/status', async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
   if (!n) return bad(res, 'পাওয়া যায়নি', 404);
-  n.status = req.body.status === 'published' ? 'published' : 'draft';
-  if (n.status === 'published' && (!n.publishedAt || n.publishedAt > new Date())) n.publishedAt = new Date();
+  const nextStatus = req.body.status === 'published' ? 'published' : 'draft';
+  if (nextStatus === 'published' && n.status !== 'published') n.publishedAt = new Date();
+  if (nextStatus === 'draft') n.publishedAt = null;
+  n.status = nextStatus;
   await n.save();
   log(req.user, n.status === 'published' ? 'খবর প্রকাশ' : 'খবর আনপাবলিশ', n.title);
   res.json(n);
@@ -212,9 +214,8 @@ r.delete('/news/:id', async (req, res) => {
 /* ---------- Stats ---------- */
 r.get('/stats', async (req, res) => {
   const o = own(req.user), now = new Date();
-  const [published, scheduled, draft, categories, users, views, recent, top, activity] = await Promise.all([
-    News.countDocuments({ ...o, status: 'published', publishedAt: { $lte: now } }),
-    News.countDocuments({ ...o, status: 'published', publishedAt: { $gt: now } }),
+  const [published, draft, categories, users, views, recent, top, activity] = await Promise.all([
+    News.countDocuments({ ...o, status: 'published' }),
     News.countDocuments({ ...o, status: 'draft' }),
     Category.countDocuments(), isSuper(req.user) ? User.countDocuments() : 0,
     News.aggregate([{ $match: o.author ? { author: o.author } : {} }, { $group: { _id: null, v: { $sum: '$views' } } }]),
@@ -222,7 +223,7 @@ r.get('/stats', async (req, res) => {
     News.find(o).select('title views').sort({ views: -1 }).limit(5).lean(),
     isSuper(req.user) ? ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean() : ActivityLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(10).lean(),
   ]);
-  res.json({ published, scheduled, draft, categories, users, totalViews: views[0]?.v || 0, recent, top, activity });
+  res.json({ published, draft, categories, users, totalViews: views[0]?.v || 0, recent, top, activity });
 });
 
 /* ---------- Users (superadmin) ---------- */
