@@ -7,6 +7,7 @@ import NewsForm from './NewsForm.jsx';
 import Preview from './Preview.jsx';
 import Categories from './Categories.jsx';
 import Users from './Users.jsx';
+import PhotoCardSettings from './PhotoCardSettings.jsx';
 import { SocialSettings, FooterSettings, EditorialSettings, SiteSettings, AdsSettings } from './Settings.jsx';
 import Profile from './Profile.jsx';
 
@@ -30,6 +31,7 @@ export default function AdminApp() {
         <Route path="footer" element={<S><FooterSettings /></S>} />
         <Route path="editorial" element={<S><EditorialSettings /></S>} />
         <Route path="settings" element={<S><SiteSettings /></S>} />
+        <Route path="photocard" element={<S><PhotoCardSettings /></S>} />
         <Route path="ads" element={<S><AdsSettings /></S>} />
         <Route path="profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
