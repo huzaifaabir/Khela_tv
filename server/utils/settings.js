@@ -19,6 +19,11 @@ export const DEFAULTS = {
 export async function getSettings() {
   const rows = await Setting.find().lean();
   const out = { ...DEFAULTS };
-  for (const r of rows) out[r.key] = Array.isArray(r.value) ? r.value : { ...(DEFAULTS[r.key] || {}), ...r.value };
+  for (const r of rows) {
+    // The admin API stores this key in lowercase ("photocard"),
+    // while the frontend settings object uses camelCase ("photoCard").
+    const key = r.key === 'photocard' ? 'photoCard' : r.key;
+    out[key] = Array.isArray(r.value) ? r.value : { ...(DEFAULTS[key] || {}), ...r.value };
+  }
   return out;
 }
