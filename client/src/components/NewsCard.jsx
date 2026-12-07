@@ -21,7 +21,7 @@ export default function NewsCard({ n, variant = 'card', index = 0 }) {
   const hover = { whileHover: { y: -3 }, transition: { duration: 0.2 } };
   if (variant === 'large')
     return (
-      <motion.div {...hover} className="relative rounded-xl overflow-hidden group h-full min-h-[280px] shadow-card">
+      <motion.div {...hover} className="relative rounded-xl overflow-hidden group h-full min-h-[340px] sm:min-h-[380px] lg:min-h-[420px] shadow-card">
         <Link to={to} className="block h-full">
           <div className="absolute inset-0"><Thumb media={n.media} alt={n.title} className="group-hover:scale-105 transition duration-500" /></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
