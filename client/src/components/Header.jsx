@@ -47,6 +47,7 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
         <Link to="/" className="shrink-0 flex items-center gap-2"><img src={logo} alt="Khela.tv" className="h-11 w-11 object-contain" /><span className="hidden sm:block font-extrabold text-xl text-brand">Khela.tv</span></Link>
         <nav className="hidden lg:flex items-center flex-1 justify-center">
+          <NavLink to="/category/latest" className={link}>সর্বশেষ</NavLink>
           {main.map((c) => c.subcategories.length ? (
             <div key={c._id} className="relative group">
               <NavLink to={catPath(c.slug)} className={link}>{c.name} <i className="fa-solid fa-chevron-down text-[10px]" /></NavLink>
@@ -79,6 +80,7 @@ export default function Header() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobile(false)} className="fixed inset-0 bg-black/50 z-50" />
             <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'tween', duration: 0.25 }} className="fixed right-0 top-0 bottom-0 w-72 bg-white dark:bg-night-card z-50 p-4 overflow-y-auto">
               <div className="flex justify-between items-center mb-4"><span className="font-bold text-brand text-lg">মেনু</span><button onClick={() => setMobile(false)}><i className="fa-solid fa-xmark text-xl" /></button></div>
+              <Link to="/category/latest" onClick={() => setMobile(false)} className="block py-3 font-semibold border-b border-slate-100 dark:border-night-line">সর্বশেষ</Link>
               {categories.map((c) => (
                 <div key={c._id} className="border-b border-slate-100 dark:border-night-line">
                   <div className="flex items-center justify-between">
