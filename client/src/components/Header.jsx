@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useSite } from '../contexts/SiteContext.jsx';
 import { useTheme } from '../contexts/ThemeContext.jsx';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import api, { asset } from '../services/api.js';
 import { catPath, newsPath, fmtShort } from '../utils/format.js';
 
@@ -31,6 +32,8 @@ function SearchBox({ onClose }) {
 export default function Header() {
   const { categories, settings } = useSite();
   const { theme, toggle } = useTheme();
+  const { profile, loading: authLoading } = useAuth();
+  const canAccessAdmin = !authLoading && ['superadmin', 'admin', 'correspondent'].includes(profile?.role);
   const [mobile, setMobile] = useState(false);
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState(false);
@@ -67,6 +70,7 @@ export default function Header() {
         <div className="flex items-center gap-1 ml-auto lg:ml-0">
           <button onClick={() => setSearch(!search)} className="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="সার্চ"><i className="fa-solid fa-magnifying-glass" /></button>
           <button onClick={toggle} className="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="থিম"><i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-accent' : 'fa-moon'}`} /></button>
+          {canAccessAdmin && <Link to="/admin" className="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-md bg-brand text-white text-sm font-semibold hover:opacity-90"><i className="fa-solid fa-gauge-high" /> ড্যাশবোর্ড</Link>}
           <button onClick={() => setMobile(true)} className="lg:hidden w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="মেনু"><i className="fa-solid fa-bars" /></button>
         </div>
       </div>
@@ -78,6 +82,7 @@ export default function Header() {
             <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'tween', duration: 0.25 }} className="fixed right-0 top-0 bottom-0 w-72 bg-white dark:bg-night-card z-50 p-4 overflow-y-auto">
               <div className="flex justify-between items-center mb-4"><span className="font-bold text-brand text-lg">মেনু</span><button onClick={() => setMobile(false)}><i className="fa-solid fa-xmark text-xl" /></button></div>
               <Link to="/category/latest" onClick={() => setMobile(false)} className="block py-3 font-semibold border-b border-slate-100 dark:border-night-line">সর্বশেষ</Link>
+              {canAccessAdmin && <Link to="/admin" onClick={() => setMobile(false)} className="flex items-center gap-2 py-3 font-semibold text-brand border-b border-slate-100 dark:border-night-line"><i className="fa-solid fa-gauge-high" /> ড্যাশবোর্ড</Link>}
               {categories.map((c) => (
                 <div key={c._id} className="border-b border-slate-100 dark:border-night-line">
                   <div className="flex items-center justify-between">
