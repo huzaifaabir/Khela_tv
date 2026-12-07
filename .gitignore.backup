@@ -1,9 +1,0 @@
-# node_modules/
-# .env
-# *.local
-# client/dist/
-# server/uploads/*
-# !server/uploads/.gitkeep
-# server/config/serviceAccountKey.json
-# *serviceAccount*.json
-# .DS_Store
