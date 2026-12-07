@@ -53,7 +53,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
   const image = article.media?.type === 'image' ? asset(article.media.url) : '';
   const date = article.publishedAt ? new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(article.publishedAt)) : today();
 
-  useEffect(() => { api.get('/settings').then(({ data }) => { const c = data.photoCard || {}; setConfig(c); setFontSize(Number(c.headlineFontSize) || 58); setBold(c.headlineBold !== false); setHeadlineColor(c.headlineColor || '#ffffff'); }).catch((e) => toast.error(errMsg(e))); }, []);
+  useEffect(() => {\n    const handleEscape = (event) => { if (event.key === 'Escape') onClose?.(); };\n    window.addEventListener('keydown', handleEscape);\n    return () => window.removeEventListener('keydown', handleEscape);\n  }, [onClose]);\n\n  useEffect(() => { api.get('/settings').then(({ data }) => { const c = data.photoCard || {}; setConfig(c); setFontSize(Number(c.headlineFontSize) || 58); setBold(c.headlineBold !== false); setHeadlineColor(c.headlineColor || '#ffffff'); }).catch((e) => toast.error(errMsg(e))); }, []);
   useEffect(() => {
     if (headlineRef.current && !headlineRef.current.innerHTML) { headlineRef.current.innerHTML = esc(article.title); setHeadlineHtml(headlineRef.current.innerHTML); }
   }, [article.title, config]);
@@ -110,7 +110,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
   return (
     <section className="card p-4 sm:p-5 mt-5 no-print">
       <div className="flex items-center justify-between gap-3 mb-4">
-        <div><h2 className="font-bold text-lg">ফটোকার্ড তৈরি করুন</h2><p className="meta">টেমপ্লেট অনুযায়ী ফটোকার্ড ডাউনলোড বা শেয়ার করুন</p></div>
+        <div><h2 id="photocard-modal-title" className="font-bold text-lg">ফটোকার্ড তৈরি করুন</h2><p className="meta">টেমপ্লেট অনুযায়ী ফটোকার্ড ডাউনলোড বা শেয়ার করুন</p></div>
         <button className="btn-ghost !p-2" onClick={onClose} aria-label="বন্ধ করুন"><i className="fa-solid fa-xmark" /></button>
       </div>
       <div className="grid lg:grid-cols-[minmax(0,360px)_1fr] gap-5 items-start">
