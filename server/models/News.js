@@ -10,7 +10,7 @@ const s = new mongoose.Schema({
   media: { type: { type: String, enum: ['image', 'video'] }, url: String, thumbUrl: String, caption: { type: String, default: '' } },
   author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
   authorName: { type: String, default: '' }, authorDesignation: { type: String, default: '' },
-  status: { type: String, enum: ['draft', 'published'], default: 'draft', index: true },
+  status: { type: String, enum: ['draft', 'pending', 'published'], default: 'draft', index: true },
   publishedAt: { type: Date, default: null }, // UTC. A future value = scheduled.
   views: { type: Number, default: 0 },
   isFeatured: { type: Boolean, default: false }, isBreaking: { type: Boolean, default: false },
