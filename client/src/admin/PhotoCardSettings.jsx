@@ -48,6 +48,10 @@ export default function PhotoCardSettings() {
   if (!value) return <Spinner />;
   const bg = value.backgroundUrl ? asset(value.backgroundUrl) : '';
   const logo = value.logoUrl ? asset(value.logoUrl) : '/logo.png';
+  const cardWidth = Number(value.width) || 1080;
+  const cardHeight = Number(value.height) || 1080;
+  const previewHeight = 360 * cardHeight / cardWidth;
+  const previewScale = 360 / cardWidth;
   return <>
     <PageHead title="ফটোকার্ড ডিজাইন সেটিংস" />
     <div className="card p-4 space-y-5 max-w-4xl">
@@ -90,15 +94,15 @@ export default function PhotoCardSettings() {
           <button type="button" className={customize ? 'btn-primary' : 'btn-ghost'} onClick={() => { setCustomize((v) => !v); setDrag(''); }}>{customize ? 'Customize বন্ধ করুন' : 'Customize'}</button>
         </div>
         <div ref={canvasRef} onPointerMove={move} onPointerUp={() => setDrag('')} onPointerCancel={() => setDrag('')}
-          className="relative w-full max-w-[360px] aspect-square overflow-hidden rounded-xl border-2 border-slate-300 select-none"
-          style={{ background: bg ? `center / cover no-repeat url("${bg}")` : 'linear-gradient(145deg,#07152b,#172b4d 55%,#7c182a)' }}>
-          <div className="absolute left-[4%] top-[12%] w-[92%] h-[48%] overflow-hidden rounded-lg border-[3px] border-rose-600 bg-gradient-to-br from-slate-800 via-sky-900 to-emerald-800 flex items-center justify-center">
+          className="relative w-full max-w-[360px] overflow-hidden rounded-xl border-2 border-slate-300 select-none"
+          style={{ height: `${previewHeight}px`, background: bg ? `center / cover no-repeat url("${bg}")` : 'linear-gradient(145deg,#07152b,#172b4d 55%,#7c182a)' }}>
+          <div className="absolute left-[4%] top-[12%] w-[92%] h-[48%] overflow-hidden flex items-center justify-center" style={{ border: `${Math.max(1, 5 * previewScale)}px solid #e11d48`, borderRadius: `${12 * previewScale}px`, boxSizing: 'border-box', background: 'linear-gradient(135deg,#1e293b,#075985 55%,#065f46)' }}>
             <div className="absolute inset-0 opacity-25 bg-[radial-gradient(circle_at_25%_35%,white,transparent_28%),linear-gradient(135deg,transparent_40%,#000_100%)]" />
             <div className="relative text-center text-white drop-shadow-lg"><i className="fa-solid fa-futbol text-5xl mb-2" /><div className="font-black tracking-[0.2em] text-sm">SPORTS PHOTO</div><div className="text-[10px] opacity-80">DEMO IMAGE PREVIEW</div></div>
           </div>
           <div onPointerDown={(e) => startDrag(e, 'date')} className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-2 py-1 text-white font-bold text-xs ${customize ? 'ring-2 ring-dashed ring-yellow-300 cursor-move' : ''}`}
-            style={{ left: value.dateX + '%', top: value.dateY + '%', fontSize: `${Math.max(8, 12 * (Number(value.dateFontSize) || 18) / 18)}px`, textShadow: '0 1px 4px #000' }}>৭ ডিসেম্বর ২০২৬</div>
-          <div onPointerDown={(e) => startDrag(e, 'logo')} className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center overflow-visible ${customize ? 'ring-2 ring-dashed ring-yellow-300 cursor-move' : ''}`} style={{ left: value.logoX + '%', top: value.logoY + '%', width: `${64 * (Number(value.logoSize) || 100) / 100}px`, height: `${64 * (Number(value.logoSize) || 100) / 100}px` }}
+            style={{ left: value.dateX + '%', top: value.dateY + '%', fontSize: `${Math.max(8, (Number(value.dateFontSize) || 18) * previewScale)}px`, textShadow: '0 1px 4px #000' }}>৭ ডিসেম্বর ২০২৬</div>
+          <div onPointerDown={(e) => startDrag(e, 'logo')} className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center overflow-visible ${customize ? 'ring-2 ring-dashed ring-yellow-300 cursor-move' : ''}`} style={{ left: value.logoX + '%', top: value.logoY + '%', width: `${Math.max(16, (Number(value.logoSize) || 100) * previewScale)}px`, height: `${Math.max(16, (Number(value.logoSize) || 100) * previewScale)}px` }}
              >
             <img src={logo} alt="Logo" className="w-full h-full object-contain pointer-events-none drop-shadow-md" />
           </div>
