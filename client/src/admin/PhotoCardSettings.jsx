@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast.jsx';
 import { Field, PageHead, Spinner } from './ui.jsx';
 import { uploadFile } from './uploadFile.js';
 
-const defaults = { backgroundUrl: '', logoUrl: '', fontUrl: '', width: 1080, height: 1080, dateX: 50, dateY: 5, logoX: 82, logoY: 13, headlineFontSize: 58, headlineBold: true, headlineColor: '#ffffff' };
+const defaults = { backgroundUrl: '', logoUrl: '', fontUrl: '', width: 1080, height: 1080, dateX: 50, dateY: 5, logoX: 82, logoY: 13, headlineFontSize: 58, headlineBold: true, headlineColor: '#ffffff', logoSize: 100, dateFontSize: 18 };
 export default function PhotoCardSettings() {
   const toast = useToast();
   const canvasRef = useRef(null);
@@ -70,6 +70,8 @@ export default function PhotoCardSettings() {
       </Field>
       <div className="grid sm:grid-cols-3 gap-4">
         <Field label="হেডলাইন ফন্ট সাইজ (px)"><input className="input" type="number" min="16" max="180" value={value.headlineFontSize} onChange={(e) => set('headlineFontSize', Number(e.target.value))} /></Field>
+        <Field label="লোগোর সাইজ (px)"><input className="input" type="number" min="40" max="400" value={value.logoSize} onChange={(e) => set('logoSize', Number(e.target.value))} /></Field>
+        <Field label="তারিখের ফন্ট সাইজ (px)"><input className="input" type="number" min="10" max="100" value={value.dateFontSize} onChange={(e) => set('dateFontSize', Number(e.target.value))} /></Field>
         <Field label="হেডলাইন রং"><input type="color" value={value.headlineColor} onChange={(e) => set('headlineColor', e.target.value)} className="h-10 w-20" /></Field>
         <Field label="হেডলাইন Bold"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!value.headlineBold} onChange={(e) => set('headlineBold', e.target.checked)} /> Bold চালু</label></Field>
       </div>
@@ -81,14 +83,14 @@ export default function PhotoCardSettings() {
         <div ref={canvasRef} onPointerMove={move} onPointerUp={() => setDrag('')} onPointerCancel={() => setDrag('')}
           className="relative w-full max-w-[360px] aspect-square overflow-hidden rounded-xl border-2 border-slate-300 select-none"
           style={{ background: bg ? `center / cover no-repeat url("${bg}")` : 'linear-gradient(145deg,#07152b,#172b4d 55%,#7c182a)' }}>
-          <div className="absolute left-[4%] top-[15%] w-[92%] h-[48%] overflow-hidden rounded-lg border-[3px] border-rose-600 bg-gradient-to-br from-slate-800 via-sky-900 to-emerald-800 flex items-center justify-center">
+          <div className="absolute left-[4%] top-[12%] w-[92%] h-[48%] overflow-hidden rounded-lg border-[3px] border-rose-600 bg-gradient-to-br from-slate-800 via-sky-900 to-emerald-800 flex items-center justify-center">
             <div className="absolute inset-0 opacity-25 bg-[radial-gradient(circle_at_25%_35%,white,transparent_28%),linear-gradient(135deg,transparent_40%,#000_100%)]" />
             <div className="relative text-center text-white drop-shadow-lg"><i className="fa-solid fa-futbol text-5xl mb-2" /><div className="font-black tracking-[0.2em] text-sm">SPORTS PHOTO</div><div className="text-[10px] opacity-80">DEMO IMAGE PREVIEW</div></div>
           </div>
           <div onPointerDown={(e) => startDrag(e, 'date')} className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-2 py-1 text-white font-bold text-xs ${customize ? 'ring-2 ring-dashed ring-yellow-300 cursor-move' : ''}`}
-            style={{ left: value.dateX + '%', top: value.dateY + '%', textShadow: '0 1px 4px #000' }}>৭ ডিসেম্বর ২০২৬</div>
-          <div onPointerDown={(e) => startDrag(e, 'logo')} className={`absolute -translate-x-1/2 -translate-y-1/2 w-[64px] h-[64px] flex items-center justify-center overflow-visible ${customize ? 'ring-2 ring-dashed ring-yellow-300 cursor-move' : ''}`}
-            style={{ left: value.logoX + '%', top: value.logoY + '%' }}>
+            style={{ left: value.dateX + '%', top: value.dateY + '%', fontSize: `${Math.max(8, 12 * (Number(value.dateFontSize) || 18) / 18)}px`, textShadow: '0 1px 4px #000' }}>৭ ডিসেম্বর ২০২৬</div>
+          <div onPointerDown={(e) => startDrag(e, 'logo')} className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center overflow-visible ${customize ? 'ring-2 ring-dashed ring-yellow-300 cursor-move' : ''}`} style={{ left: value.logoX + '%', top: value.logoY + '%', width: `${64 * (Number(value.logoSize) || 100) / 100}px`, height: `${64 * (Number(value.logoSize) || 100) / 100}px` }}
+             >
             <img src={logo} alt="Logo" className="w-full h-full object-contain pointer-events-none drop-shadow-md" />
           </div>
         </div>
