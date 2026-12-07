@@ -16,18 +16,43 @@ export default function Home() {
   const [page, setPage] = useState(1);
   const [more, setMore] = useState(true);
   const [err, setErr] = useState(false);
-  useEffect(() => { api.get('/news/home').then((r) => { setD(r.data); setLatest(r.data.latest); setMore(r.data.latest.length === 12); }).catch(() => setErr(true)); }, []);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api.get('/news/home').then((r) => {
+      if (!active) return;
+      setD(r.data);
+      setLatest(r.data.latest || []);
+      setMore((r.data.latest || []).length === 12);
+    }).catch(() => { if (active) setErr(true); });
+    return () => { active = false; };
+  }, []);
   const loadMore = async () => {
-    const { data } = await api.get('/news', { params: { page: page + 1, limit: 12 } });
-    setLatest((l) => [...l, ...data.items]); setPage(page + 1); setMore(data.page < data.pages);
+    if (loadingMore || !more) return;
+    setLoadingMore(true);
+    setMoreError(false);
+    try {
+      const { data } = await api.get('/news', { params: { page: page + 1, limit: 12 } });
+      setLatest((current) => {
+        const seen = new Set(current.map((n) => n._id));
+        return [...current, ...data.items.filter((n) => !seen.has(n._id))];
+      });
+      setPage(data.page);
+      setMore(data.page < data.pages);
+    } catch {
+      setMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
   };
   if (err) return <p className="text-center py-20">খবর লোড করা যায়নি। সার্ভার চালু আছে কি না দেখুন।</p>;
   if (!d) return <div className="max-w-7xl mx-auto px-4 py-6 grid gap-4 md:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}</div>;
-  const [hero, ...side] = d.featured;
+  const [hero, ...side] = d.featured || [];
   return (
     <>
       <SEO />
-      {settings?.site.showTicker !== false && <Ticker items={d.breaking} />}
+      {settings?.site.showTicker !== false && <Ticker items={d.breaking || []} />}
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-10">
         {hero && (
           <section className="grid gap-4 lg:grid-cols-3">
@@ -41,10 +66,13 @@ export default function Home() {
               <h2 className="section-title"><span>সর্বশেষ খবর</span></h2>
               {latest.length === 0 ? <p className="text-slate-500">এখনও কোনো খবর প্রকাশিত হয়নি।</p> :
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{latest.map((n) => <NewsCard key={n._id} n={n} />)}</div>}
-              {more && <div className="text-center mt-6"><button onClick={loadMore} className="btn-ghost">আরও খবর <i className="fa-solid fa-angle-down" /></button></div>}
+              {more && <div className="text-center mt-6">
+                {moreError && <p className="text-sm text-red-600 mb-2">আরও খবর লোড করা যায়নি। আবার চেষ্টা করুন।</p>}
+                <button disabled={loadingMore} onClick={loadMore} className="btn-ghost"><i className={`fa-solid ${loadingMore ? 'fa-spinner fa-spin' : 'fa-angle-down'}`} /> {loadingMore ? 'লোড হচ্ছে…' : 'আরও খবর'}</button>
+              </div>}
             </section>
             <AdSlot position="inline" className="min-h-[90px]" />
-            {d.sections.map((s) => (
+            {(d.sections || []).map((s) => (
               <section key={s.category.slug}>
                 <h2 className="section-title"><span>{s.category.name}</span><Link to={catPath(s.category.slug)} className="text-sm text-brand font-semibold">সব খবর <i className="fa-solid fa-arrow-right" /></Link></h2>
                 <div className="grid gap-5 md:grid-cols-2">
@@ -53,14 +81,14 @@ export default function Home() {
                 </div>
               </section>
             ))}
-            {d.videos.length > 0 && (
+            {(d.videos || []).length > 0 && (
               <section>
                 <h2 className="section-title"><span><i className="fa-solid fa-circle-play text-brand" /> ভিডিও নিউজ</span></h2>
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{d.videos.map((n) => <NewsCard key={n._id} n={n} />)}</div>
               </section>
             )}
           </div>
-          <Sidebar popular={d.popular} latest={d.latest} />
+          <Sidebar popular={d.popular || []} latest={d.latest || []} />
         </div>
       </div>
     </>
