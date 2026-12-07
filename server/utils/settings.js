@@ -2,6 +2,7 @@ import Setting from '../models/Setting.js';
 export const DEFAULTS = {
   site: { siteName: 'Khela.tv', tagline: 'বাংলা স্পোর্টস ও নিউজ পোর্টাল', description: 'খেলাধুলা ও সর্বশেষ খবর, সবার আগে।', logoUrl: '', ogImage: '', showTicker: true,
     homeSections: ['cricket', 'football', 'hockey', 'national', 'international', 'politics'] },
+  photoCard: { backgroundUrl: '', datePosition: 'center', logoPosition: 'left', logoUrl: '' },
   footer: { description: 'Khela.tv — বাংলাদেশের খেলাধুলা ও সংবাদের ডিজিটাল ঠিকানা।', copyright: '© ২০২৬ Khela.tv। সর্বসত্ত্ব সংরক্ষিত।', email: '', phone: '', address: '', importantCategories: [] },
   social: [
     { platform: 'Facebook', url: 'https://www.facebook.com/Khelatv.onlinee/', icon: 'fa-brands fa-facebook-f', active: true },
@@ -12,6 +13,6 @@ export const DEFAULTS = {
 export async function getSettings() {
   const rows = await Setting.find().lean();
   const out = { ...DEFAULTS };
-  for (const r of rows) out[r.key] = Array.isArray(r.value) ? r.value : { ...DEFAULTS[r.key], ...r.value };
+  for (const r of rows) out[r.key] = Array.isArray(r.value) ? r.value : { ...(DEFAULTS[r.key] || {}), ...r.value };
   return out;
 }
