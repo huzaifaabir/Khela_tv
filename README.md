@@ -2,7 +2,7 @@
 
 React + Tailwind + Framer Motion (client) · Node/Express + MongoDB/Mongoose (server) · Firebase Authentication.
 
-> **Honest status:** this code was written and syntax-checked (`node --check` on the server, esbuild parse on every client file) but it has **not been run end-to-end** — the build environment had no network, so dependencies could not be installed and no live MongoDB/Firebase was available. Expect to do a first-run smoke test and possibly fix small issues. Follow the checklist at the bottom.
+> **Status:** The project has not yet been verified end-to-end against the user's live MongoDB and Firebase services. Complete the first-run smoke test below before production use.
 
 ## 1. Requirements
 - Node.js **18.17+** (20 LTS recommended) and npm
@@ -11,72 +11,73 @@ React + Tailwind + Framer Motion (client) · Node/Express + MongoDB/Mongoose (se
 
 ## 2. Install
 ```bash
-cd khela-tv
 npm run install:all
 ```
 
 ## 3. Configure MongoDB
-1. In Atlas → *Network Access*, allow your IP (or your server's IP).
-2. `cp server/.env.example server/.env` and set `MONGODB_URI` with your DB user's password (URL-encode special characters; a `.` is fine).
-3. **Security:** the Atlas password was shared in plain text in chat — rotate it in Atlas (*Database Access → Edit user*) before going live.
+1. In Atlas → *Network Access*, allow your current IP (or your server's fixed IP).
+2. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI` with your database user's credentials (URL-encode reserved characters in the password).
+3. Keep database credentials private. If any credential was previously shared or committed, rotate it before production use.
 
 ## 4. Configure Firebase
-**Client (public web config):** `cp client/.env.example client/.env` — the web config values are already filled in for project `khela-tv-bcf1e`.
+**Client (web config):** Copy `client/.env.example` to `client/.env` and fill in the Firebase Web App values from Firebase Console → Project settings → General.
 
 **Server (Admin SDK, private):**
 1. Firebase Console → Project settings → *Service accounts* → **Generate new private key**.
-2. Save the file as `server/config/serviceAccountKey.json` (git-ignored) — or put `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` in `server/.env`.
-3. Firebase Console → Authentication → *Sign-in method* → enable **Email/Password**. Consider disabling public sign-ups (Authentication → Settings → User actions) so only Superadmin-created users exist.
+2. Save the file as `server/config/serviceAccountKey.json` (git-ignored), or configure `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` in `server/.env`.
+3. Set `FIREBASE_PROJECT_ID` to the same project as the service-account key and the client Firebase app.
+4. Enable Authentication → Sign-in method → **Email/Password**. Disable public sign-ups if only the superadmin should create admin accounts.
 
 ## 5. Create the initial Superadmin
-Passwords are never hard-coded. Set a strong one temporarily:
+The current configured superadmin email is `huzaifaabir8@gmail.com`. It is set in `server/.env.example` as a starting value; confirm it is the intended Firebase Authentication email in your private `server/.env`.
+
+If the Firebase user already exists, the seed script finds it by email and marks it verified through the trusted Admin SDK. If it does not exist, set a temporary strong password in `server/.env`:
+```env
+SUPERADMIN_PASSWORD=use-a-strong-temporary-password
+```
+Then run from the project root:
 ```bash
-# in server/.env:  SUPERADMIN_EMAIL=odhikar.newsdesk@gmail.com   SUPERADMIN_PASSWORD=<choose-strong-password>
 npm run seed:superadmin
 ```
-This creates the Firebase user (email pre-verified), the MongoDB profile with role `superadmin`, and the 8 default categories. **Then delete `SUPERADMIN_PASSWORD` from `.env`.**
+The script provisions the Firebase account and MongoDB superadmin profile and ensures the default categories exist. Remove `SUPERADMIN_PASSWORD` from `server/.env` after the command. If the account already exists, its Firebase password is not changed by this script.
 
-Optional demo articles (clearly labelled "ডেমো", flagged `isDemo`):
+## 6. Run locally
+Open two terminals from the project root:
 ```bash
-npm run seed:demo      # add
-npm run remove:demo    # remove all demo articles later
+npm run dev:server
+npm run dev:client
 ```
-
-## 6. Run (development)
-```bash
-npm run dev:server     # http://localhost:5000
-npm run dev:client     # http://localhost:5173  (proxies /api and /uploads to :5000)
-```
-Admin panel: `http://localhost:5173/admin` (log in at `/login`).
+- Backend: http://localhost:5000
+- Frontend: http://localhost:5173
+- Admin: http://localhost:5173/admin
 
 ## 7. Production build & deploy
 ```bash
-npm run build          # outputs client/dist
+npm run build
 NODE_ENV=production npm start
 ```
-In production the Express server serves `client/dist`, injects Open Graph/Twitter/canonical tags into `/news/:slug`, and exposes `/sitemap.xml` and `/robots.txt`. Set in `server/.env`: `NODE_ENV=production`, `SITE_URL=https://khela.tv`, `CLIENT_URL=https://khela.tv`. Put it behind HTTPS (nginx/Caddy or a PaaS) and run with PM2/systemd. **Uploads are stored on local disk** (`server/uploads`) — persist/back up that folder (or mount a volume); ephemeral hosts (Heroku, etc.) will lose files.
+Set production `CLIENT_URL` and `SITE_URL` to the real HTTPS domain. Put the server behind HTTPS. Uploads are stored on local disk under `server/uploads`; persist and back up this directory or mount durable storage.
 
-## 8. Roles (enforced in the API, not just the UI)
-| | Superadmin | Admin |
-|---|---|---|
-| Create/edit/delete news | all news | own news only |
-| Mark Featured / Breaking | ✔ | ✘ |
-| Categories, users, footer, social, editorial, site settings, ads | ✔ | ✘ |
-A user whose email isn't in MongoDB gets 403 even with a valid Firebase login. Only `SUPERADMIN_EMAIL` with a *verified* Firebase email is auto-provisioned as Superadmin.
+## 8. Roles
+| Capability | Superadmin | Admin |
+|---|---:|---:|
+| Create/edit/delete news | All news | Own news only |
+| Mark Featured / Breaking | Yes | No |
+| Manage categories, users, settings, ads | Yes | No |
+
+A valid Firebase login alone does not grant admin access. The MongoDB user profile and role are also required. The configured superadmin is provisioned by the server-side seed script.
 
 ## 9. Features & notes
-- Scheduling: a post with status *published* and a future `publishedAt` stays hidden until that time (no cron needed). Times stored in UTC, shown in Asia/Dhaka.
-- Image upload: drag-drop, file picker, **Ctrl+V clipboard paste** (thumbnail area and inside the article editor). Images are resized to WebP (max 1600px) with a 480px thumbnail. Video: MP4/WEBM up to 100 MB (stored as-is; no poster frame is generated).
-- Article HTML is sanitized server-side (`sanitize-html`; YouTube iframes only).
-- Search is regex-based (works with Bengali) over title, subtitle, keywords, author, category, subcategory.
-- Firebase Storage is **not** used; uploads go to the server disk.
+- Scheduled posts use UTC timestamps and are displayed in Asia/Dhaka.
+- Image uploads are converted to WebP with a thumbnail; MP4/WEBM videos are stored as uploaded.
+- Article HTML is sanitized server-side; YouTube embeds are supported.
+- Search covers titles, subtitles, keywords, authors, categories and subcategories.
+- Firebase Storage is not used; uploads are stored on the server disk.
 
-**Known limitations:** inline article images have no per-image caption (only the thumbnail has one); Quill font-size uses small/normal/large/huge presets; no automated test suite; Firebase Analytics not wired.
-
-## 10. First-run smoke-test checklist
-1. `npm run install:all` succeeds; server logs "MongoDB connected".
-2. `npm run seed:superadmin` → login at `/login`.
-3. Create a category/subcategory; confirm the header nav updates.
-4. Add news: paste an image with Ctrl+V, write rich text, publish, open the public URL.
-5. Create an Admin user; log in as them and confirm `/admin/users` redirects and the API returns 403.
-6. Toggle dark mode; check on a phone-width window.
+## 10. First-run smoke test
+1. Install dependencies and confirm the server logs **MongoDB connected**.
+2. Run `npm run seed:superadmin` and sign in at `/login`.
+3. Create a category and a news draft; verify both in the admin panel.
+4. Publish a test article and open its public URL.
+5. Create a normal admin account and confirm it cannot access superadmin-only pages.
+6. Check the layout at desktop and mobile widths.
