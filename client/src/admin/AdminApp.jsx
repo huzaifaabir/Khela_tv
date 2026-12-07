@@ -13,8 +13,10 @@ import Profile from './Profile.jsx';
 
 export default function AdminApp() {
   const { profile, loading, isSuper } = useAuth();
+  const isAdmin = profile?.role === 'admin' || isSuper;
   if (loading) return <div className="p-10 text-center">লোড হচ্ছে…</div>;
   if (!profile) return <Navigate to="/login" replace />;
+  const A = ({ children }) => (isAdmin ? children : <Navigate to="/admin" replace />);
   const S = ({ children }) => (isSuper ? children : <Navigate to="/admin" replace />);
   return (
     <Routes>
@@ -24,15 +26,15 @@ export default function AdminApp() {
         <Route path="news/new" element={<NewsForm />} />
         <Route path="news/:id/edit" element={<NewsForm />} />
         <Route path="preview/:id" element={<Preview />} />
-        <Route path="categories" element={<S><Categories mode="cats" /></S>} />
-        <Route path="subcategories" element={<S><Categories mode="subs" /></S>} />
+        <Route path="categories" element={<A><Categories mode="cats" /></A>} />
+        <Route path="subcategories" element={<A><Categories mode="subs" /></A>} />
         <Route path="users" element={<S><Users /></S>} />
-        <Route path="social" element={<S><SocialSettings /></S>} />
-        <Route path="footer" element={<S><FooterSettings /></S>} />
-        <Route path="editorial" element={<S><EditorialSettings /></S>} />
-        <Route path="settings" element={<S><SiteSettings /></S>} />
-        <Route path="photocard" element={<S><PhotoCardSettings /></S>} />
-        <Route path="ads" element={<S><AdsSettings /></S>} />
+        <Route path="social" element={<A><SocialSettings /></A>} />
+        <Route path="footer" element={<A><FooterSettings /></A>} />
+        <Route path="editorial" element={<A><EditorialSettings /></A>} />
+        <Route path="settings" element={<A><SiteSettings /></A>} />
+        <Route path="photocard" element={<A><PhotoCardSettings /></A>} />
+        <Route path="ads" element={<A><AdsSettings /></A>} />
         <Route path="profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
