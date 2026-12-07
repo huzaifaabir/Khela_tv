@@ -304,6 +304,8 @@ const clean = {
     height: Math.min(4000, Math.max(300, Math.round(Number(v.height) || 1080))),
     dateX: Math.min(100, Math.max(0, Number(v.dateX ?? 50))), dateY: Math.min(100, Math.max(0, Number(v.dateY ?? 5))),
     logoX: Math.min(100, Math.max(0, Number(v.logoX ?? 82))), logoY: Math.min(100, Math.max(0, Number(v.logoY ?? 13))),
+    logoSize: Math.min(400, Math.max(40, Number(v.logoSize) || 100)),
+    dateFontSize: Math.min(100, Math.max(10, Number(v.dateFontSize) || 18)),
     logoStrokeColor: /^#[0-9a-f]{6}$/i.test(v.logoStrokeColor || '') ? v.logoStrokeColor : '#ffffff',
     logoStrokeWidth: Math.min(30, Math.max(0, Number(v.logoStrokeWidth) || 0)),
     headlineFontSize: Math.min(180, Math.max(16, Number(v.headlineFontSize) || 58)),
