@@ -166,7 +166,7 @@ async function payload(body, user, isNew) {
 }
 r.get('/news', async (req, res) => {
   const page = Math.max(1, +req.query.page || 1), limit = 15;
-  const q = { ...own(req.user) };
+  const q = req.user.role === 'correspondent' ? { $or: [{ status: 'published' }, { author: req.user._id }] } : {};
   if (['draft', 'pending', 'published'].includes(req.query.status)) q.status = req.query.status;
   if (req.query.author && isAdmin(req.user) && oid(req.query.author)) q.author = req.query.author;
   if (req.query.status === 'published') q.publishedAt = { $lte: new Date() };
@@ -175,7 +175,7 @@ r.get('/news', async (req, res) => {
   const [items, total, allTotal] = await Promise.all([
     News.find(q).select('-content').sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
     News.countDocuments(q),
-    News.countDocuments(own(req.user)),
+    News.countDocuments(q),
   ]);
   res.json({ items, total, allTotal, page, pages: Math.ceil(total / limit) });
 });
@@ -225,7 +225,7 @@ r.delete('/news/:id', async (req, res) => {
 /* ---------- Stats ---------- */
 r.get('/stats', async (req, res) => {
   const o = own(req.user), now = new Date();
-  const [published, draft, pending, categories, users, views, recent, top, activity] = await Promise.all([
+  const [published, draft, pending, categories, users, views, recent, top, activity, totalNews] = await Promise.all([
     News.countDocuments({ ...o, status: 'published' }),
     News.countDocuments({ ...o, status: 'draft' }),
     News.countDocuments({ ...o, status: 'pending' }),
@@ -234,8 +234,9 @@ r.get('/stats', async (req, res) => {
     News.find(o).select('title status publishedAt views authorName').sort({ updatedAt: -1 }).limit(8).lean(),
     News.find(o).select('title views').sort({ views: -1 }).limit(5).lean(),
     isSuper(req.user) ? ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean() : ActivityLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(10).lean(),
+    News.countDocuments(o),
   ]);
-  res.json({ published, draft, pending, categories, users, totalViews: views[0]?.v || 0, recent, top, activity });
+  res.json({ published, draft, pending, categories, users, totalNews, totalViews: views[0]?.v || 0, recent, top, activity });
 });
 
 /* ---------- Correspondent statistics (admin) ---------- */
