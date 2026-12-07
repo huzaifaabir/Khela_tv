@@ -5,7 +5,7 @@ export const DEFAULTS = {
   photoCard: {
     backgroundUrl: '', logoUrl: '', fontUrl: '',
     width: 1080, height: 1080,
-    dateX: 50, dateY: 5, logoX: 82, logoY: 13,
+    dateX: 50, dateY: 5, logoX: 82, logoY: 13, logoSize: 100, dateFontSize: 18,
     logoStrokeColor: '#ffffff', logoStrokeWidth: 3,
     headlineFontSize: 58, headlineBold: true, headlineColor: '#ffffff',
   },
