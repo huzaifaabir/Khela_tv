@@ -2,7 +2,13 @@ import Setting from '../models/Setting.js';
 export const DEFAULTS = {
   site: { siteName: 'Khela.tv', tagline: 'বাংলা স্পোর্টস ও নিউজ পোর্টাল', description: 'খেলাধুলা ও সর্বশেষ খবর, সবার আগে।', logoUrl: '', ogImage: '', showTicker: true,
     homeSections: ['cricket', 'football', 'hockey', 'national', 'international', 'politics'] },
-  photoCard: { backgroundUrl: '', datePosition: 'center', logoPosition: 'left', logoUrl: '' },
+  photoCard: {
+    backgroundUrl: '', logoUrl: '', fontUrl: '',
+    width: 1080, height: 1080,
+    dateX: 50, dateY: 5, logoX: 82, logoY: 13,
+    logoStrokeColor: '#ffffff', logoStrokeWidth: 3,
+    headlineFontSize: 58, headlineBold: true, headlineColor: '#ffffff',
+  },
   footer: { description: 'Khela.tv — বাংলাদেশের খেলাধুলা ও সংবাদের ডিজিটাল ঠিকানা।', copyright: '© ২০২৬ Khela.tv। সর্বসত্ত্ব সংরক্ষিত।', email: '', phone: '', address: '', importantCategories: [] },
   social: [
     { platform: 'Facebook', url: 'https://www.facebook.com/Khelatv.onlinee/', icon: 'fa-brands fa-facebook-f', active: true },
