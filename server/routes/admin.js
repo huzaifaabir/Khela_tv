@@ -249,7 +249,6 @@ r.get('/reporters', adminOnly, async (_q, res) => {
 });
 
 /* ---------- Users (superadmin) ---------- */
-const DEFAULT_SU = () => process.env.SUPERADMIN_EMAIL?.toLowerCase();
 r.get('/users', superOnly, async (_q, res) => res.json(await User.find().sort({ createdAt: -1 }).lean()));
 r.post('/users', superOnly, async (req, res) => {
   const { role, username, firstName, lastName, email, password, designation } = req.body;
@@ -273,12 +272,12 @@ r.put('/users/:id', superOnly, async (req, res) => {
   const { role, active, firstName, lastName, designation, password } = req.body;
   if (role && ['admin', 'superadmin', 'correspondent'].includes(role)) {
     if (self && role !== u.role) return bad(res, 'নিজের রোল পরিবর্তন করা যাবে না');
-    if (u.role === 'superadmin' && role !== 'superadmin' && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
+    if (u.role === 'superadmin' && u.active && role !== 'superadmin' && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
     u.role = role;
   }
   if (active !== undefined) {
     if (self && !active) return bad(res, 'নিজের অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না');
-    if (u.role === 'superadmin' && !active && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
+    if (u.role === 'superadmin' && u.active && !active && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
     u.active = !!active;
     await admin.auth().updateUser(u.firebaseUid, { disabled: !u.active }).catch(() => {});
   }
@@ -297,7 +296,7 @@ r.delete('/users/:id', superOnly, async (req, res) => {
   const u = await User.findById(oid(req.params.id));
   if (!u) return bad(res, 'পাওয়া যায়নি', 404);
   if (String(u._id) === String(req.user._id)) return bad(res, 'নিজের অ্যাকাউন্ট মুছে ফেলা যাবে না');
-  if (u.role === 'superadmin' && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
+  if (u.role === 'superadmin' && u.active && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
   await admin.auth().deleteUser(u.firebaseUid).catch(() => {});
   await u.deleteOne();
   log(req.user, 'ইউজার মুছেছেন', u.email);
