@@ -24,7 +24,7 @@ export const Toggle = ({ checked, onChange, label }) => (
   <label className="inline-flex items-center gap-2 cursor-pointer text-sm"><input type="checkbox" className="w-4 h-4 accent-[#D4101C]" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />{label}</label>
 );
 export const Badge = ({ status, publishedAt }) => {
-  const [t, c] = status === 'draft' ? ['ড্রাফট', 'bg-slate-200 text-slate-700'] : ['প্রকাশিত', 'bg-emerald-100 text-emerald-800'];
+  const [t, c] = status === 'pending' ? ['অনুমোদনের অপেক্ষায়', 'bg-amber-100 text-amber-800'] : status === 'draft' ? ['ড্রাফট', 'bg-slate-200 text-slate-700'] : ['প্রকাশিত', 'bg-emerald-100 text-emerald-800'];
   return <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${c}`}>{t}</span>;
 };
 export const PageHead = ({ title, children }) => <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><h1 className="text-2xl font-bold">{title}</h1><div className="flex gap-2">{children}</div></div>;
