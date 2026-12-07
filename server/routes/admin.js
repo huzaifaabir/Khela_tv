@@ -41,12 +41,19 @@ r.put('/me', async (req, res) => {
 /* ---------- Upload ---------- */
 const UP = path.resolve('uploads');
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024, files: 1 },
-  fileFilter: (_q, f, cb) => (/^image\/(jpeg|png|webp|gif)$|^video\/(mp4|webm)$/.test(f.mimetype) ? cb(null, true) : cb(new Error('শুধু JPG, PNG, WEBP, GIF, MP4, WEBM অনুমোদিত'))) });
+  fileFilter: (_q, f, cb) => { const ext = path.extname(f.originalname || '').toLowerCase(); const font = ext === '.ttf' && ['font/ttf', 'application/x-font-ttf', 'application/octet-stream', 'application/x-tar'].includes(f.mimetype); const media = /^image\/(jpeg|png|webp|gif)$|^video\/(mp4|webm)$/.test(f.mimetype); cb(null, font || media); } });
 r.post('/upload', upload.single('file'), async (req, res) => {
   const f = req.file;
   if (!f) return bad(res, 'ফাইল পাওয়া যায়নি');
   await fs.mkdir(UP, { recursive: true });
   const id = crypto.randomBytes(10).toString('hex');
+  const ext = path.extname(f.originalname || '').toLowerCase();
+  if (ext === '.ttf') {
+    if (f.size > 10 * 1024 * 1024) return bad(res, 'ফন্ট ফাইল ১০MB এর বেশি হতে পারবে না');
+    const name = `${id}.ttf`;
+    await fs.writeFile(path.join(UP, name), f.buffer);
+    return res.json({ type: 'font', url: `/uploads/${name}` });
+  }
   if (f.mimetype.startsWith('video/')) {
     if (f.size > 100 * 1024 * 1024) return bad(res, 'ভিডিও ১০০MB এর বেশি হতে পারবে না');
     const name = `${id}.${f.mimetype === 'video/webm' ? 'webm' : 'mp4'}`;
@@ -292,10 +299,16 @@ const clean = {
   social: (v) => (Array.isArray(v) ? v : []).slice(0, 20).map((s) => ({ platform: plain(s.platform, 40), url: url(s.url), icon: /^[a-z0-9 -]{3,60}$/i.test(s.icon || '') ? s.icon : 'fa-solid fa-link', active: !!s.active })).filter((s) => s.platform && s.url),
   editorial: (v) => (Array.isArray(v) ? v : []).slice(0, 20).map((e) => ({ title: plain(e.title, 60), name: plain(e.name, 80), designation: plain(e.designation, 100) })).filter((e) => e.title),
   photocard: (v) => ({
-    backgroundUrl: safeUrl(v.backgroundUrl),
-    logoUrl: safeUrl(v.logoUrl),
-    datePosition: ['left', 'center', 'right'].includes(v.datePosition) ? v.datePosition : 'center',
-    logoPosition: ['left', 'center', 'right'].includes(v.logoPosition) ? v.logoPosition : 'left',
+    backgroundUrl: safeUrl(v.backgroundUrl), logoUrl: safeUrl(v.logoUrl), fontUrl: safeUrl(v.fontUrl),
+    width: Math.min(4000, Math.max(300, Math.round(Number(v.width) || 1080))),
+    height: Math.min(4000, Math.max(300, Math.round(Number(v.height) || 1080))),
+    dateX: Math.min(100, Math.max(0, Number(v.dateX ?? 50))), dateY: Math.min(100, Math.max(0, Number(v.dateY ?? 5))),
+    logoX: Math.min(100, Math.max(0, Number(v.logoX ?? 82))), logoY: Math.min(100, Math.max(0, Number(v.logoY ?? 13))),
+    logoStrokeColor: /^#[0-9a-f]{6}$/i.test(v.logoStrokeColor || '') ? v.logoStrokeColor : '#ffffff',
+    logoStrokeWidth: Math.min(30, Math.max(0, Number(v.logoStrokeWidth) || 0)),
+    headlineFontSize: Math.min(180, Math.max(16, Number(v.headlineFontSize) || 58)),
+    headlineBold: v.headlineBold !== false,
+    headlineColor: /^#[0-9a-f]{6}$/i.test(v.headlineColor || '') ? v.headlineColor : '#ffffff',
   }),
 };
 r.get('/settings', superOnly, async (_q, res) => res.json(await getSettings()));
