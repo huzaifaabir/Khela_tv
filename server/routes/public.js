@@ -9,7 +9,7 @@ const pub = () => ({ status: 'published', publishedAt: { $lte: new Date() } });
 const CARD = 'title subtitle slug excerpt media category subcategory authorName authorDesignation publishedAt views isBreaking isFeatured';
 const list = (q, limit, sort = { publishedAt: -1 }, skip = 0) =>
   News.find(q).select(CARD).sort(sort).skip(skip).limit(limit).populate('category', 'name slug').lean();
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\const esc = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\const esc = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');');');
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const paged = async (q, page, limit) => {
   const [items, total] = await Promise.all([list(q, limit, undefined, (page - 1) * limit), News.countDocuments(q)]);
   return { items, total, page, pages: Math.ceil(total / limit) };
