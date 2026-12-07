@@ -26,7 +26,8 @@ export default function Users() {
   return (
     <>
       <PageHead title="ইউজার ও অ্যাক্সেস"><button className="btn-primary" onClick={() => setForm({ ...NEW })}><i className="fa-solid fa-user-plus" /> নতুন ইউজার</button></PageHead>
-      <p className="meta mb-3">সক্রিয় সুপার অ্যাডমিন: {superCount} জন। সর্বনিম্ন একজন সক্রিয় সুপার অ্যাডমিন থাকা বাধ্যতামূলক।</p>\n      <div className="card overflow-x-auto"><table className="w-full text-sm min-w-[640px]">
+      <p className="meta mb-3">সক্রিয় সুপার অ্যাডমিন: {superCount} জন। সর্বনিম্ন একজন সক্রিয় সুপার অ্যাডমিন থাকা বাধ্যতামূলক।</p>
+      <div className="card overflow-x-auto"><table className="w-full text-sm min-w-[640px]">
         <thead className="text-left bg-slate-50 dark:bg-night"><tr><th className="p-3">নাম</th><th>ইউজারনেম</th><th>ইমেইল</th><th>অ্যাক্সেস</th><th>অবস্থা</th><th className="p-3 text-right">অ্যাকশন</th></tr></thead>
         <tbody>{users.map((u) => (
           <tr key={u._id} className="border-t border-slate-100 dark:border-night-line">
