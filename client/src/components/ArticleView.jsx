@@ -51,9 +51,9 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
           </figure>
         )}
         <div className="ql-snow"><div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: a.content }} /></div>
+        {a.keywords?.length > 0 && <div className="flex gap-2 flex-wrap mt-8">{a.keywords.map((k) => <Link key={k} to={`/search?q=${encodeURIComponent(k)}`} className="text-xs px-3 py-1 rounded-full bg-slate-200 dark:bg-night-line hover:bg-brand hover:text-white transition">#{k}</Link>)}</div>}
         {a.media?.type === 'image' && !preview && <div className="mt-5 no-print"><button onClick={() => setPhotoCardOpen((v) => !v)} className="btn-primary"><i className="fa-solid fa-panorama" /> ফটোকার্ড তৈরি করুন</button></div>}
         {photoCardOpen && <PhotoCardGenerator article={a} onClose={() => setPhotoCardOpen(false)} />}
-        {a.keywords?.length > 0 && <div className="flex gap-2 flex-wrap mt-8">{a.keywords.map((k) => <Link key={k} to={`/search?q=${encodeURIComponent(k)}`} className="text-xs px-3 py-1 rounded-full bg-slate-200 dark:bg-night-line hover:bg-brand hover:text-white transition">#{k}</Link>)}</div>}
         {!preview && (prev || next) && (
           <div className="grid sm:grid-cols-2 gap-3 mt-8 no-print">
             {prev ? <Link to={newsPath(prev.slug)} className="card p-3 hover:border-brand"><span className="meta">← আগের খবর</span><p className="font-semibold line-clamp-2">{prev.title}</p></Link> : <span />}
