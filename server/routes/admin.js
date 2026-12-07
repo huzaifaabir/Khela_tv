@@ -29,10 +29,11 @@ const bad = (res, m, c = 400) => res.status(c).json({ message: m });
 /* ---------- Profile ---------- */
 r.get('/me', (req, res) => res.json(req.user));
 r.put('/me', async (req, res) => {
-  const { firstName, lastName, designation } = req.body;
+  const { firstName, lastName, designation, imageUrl } = req.body;
   if (firstName) req.user.firstName = plain(firstName, 60);
   req.user.lastName = plain(lastName ?? req.user.lastName, 60);
   req.user.designation = plain(designation ?? req.user.designation, 100);
+  if (imageUrl !== undefined) req.user.imageUrl = safeUrl(imageUrl);
   await req.user.save();
   res.json(req.user);
 });
