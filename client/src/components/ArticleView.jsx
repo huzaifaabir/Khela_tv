@@ -1,17 +1,20 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from './SEO.jsx';
 import NewsCard from './NewsCard.jsx';
 import Sidebar from './Sidebar.jsx';
+import PhotoCardGenerator from './PhotoCardGenerator.jsx';
 import { useToast } from './Toast.jsx';
 import { asset } from '../services/api.js';
 import { fmtDate, catPath, newsPath, bn } from '../utils/format.js';
 
 export default function ArticleView({ article: a, related = [], prev, next, preview }) {
   const toast = useToast();
+  const [photoCardOpen, setPhotoCardOpen] = useState(false);
   const url = `${window.location.origin}${newsPath(a.slug)}`;
   const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success('লিংক কপি হয়েছে'); } catch { toast.error('কপি করা যায়নি'); } };
   const mediaUrl = a.media?.type === 'image' ? asset(a.media.url) : '';
-  const imageUrl = mediaUrl ? (/^https?:\/\//i.test(mediaUrl) ? mediaUrl : window.location.origin + mediaUrl) : undefined;
+  const imageUrl = mediaUrl ? (/^https?:\\/\\//i.test(mediaUrl) ? mediaUrl : window.location.origin + mediaUrl) : undefined;
   const ld = {
     '@context': 'https://schema.org', '@type': 'NewsArticle', headline: a.title, description: a.subtitle || a.excerpt,
     image: imageUrl ? [imageUrl] : undefined,
@@ -35,11 +38,13 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
           <span className="meta"><i className="fa-regular fa-clock" /> {fmtDate(a.publishedAt)}</span>
           <span className="meta"><i className="fa-regular fa-eye" /> {bn(a.views)} বার পঠিত</span>
         </div>
-        <div className="flex gap-2 my-4 no-print">
+        <div className="flex gap-2 my-4 no-print flex-wrap">
           <a className="btn bg-[#1877F2] text-white" target="_blank" rel="noopener noreferrer" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}><i className="fa-brands fa-facebook-f" /> শেয়ার</a>
           <button onClick={copy} className="btn-ghost"><i className="fa-regular fa-copy" /> লিংক কপি</button>
+          {a.media?.type === 'image' && !preview && <button onClick={() => setPhotoCardOpen((v) => !v)} className="btn-primary"><i className="fa-solid fa-panorama" /> ফটোকার্ড তৈরি করুন</button>}
           <button onClick={() => window.print()} className="btn-ghost"><i className="fa-solid fa-print" /> প্রিন্ট</button>
         </div>
+        {photoCardOpen && <PhotoCardGenerator article={a} onClose={() => setPhotoCardOpen(false)} />}
         {a.media?.url && (
           <figure className="mb-6">
             {a.media.type === 'video' ? <video src={asset(a.media.url)} controls preload="metadata" className="w-full rounded-xl bg-black" />
