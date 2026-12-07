@@ -23,9 +23,13 @@ export default function PhotoCardSettings() {
   };
   const save = async () => {
     setBusy(true);
-    try { const { data } = await api.put('/admin/settings/photocard', { value }); setValue({ ...defaults, ...data }); toast.success('ফটোকার্ড টেমপ্লেট সংরক্ষিত হয়েছে'); }
-    catch (e) { toast.error(errMsg(e)); }
-    setBusy(false);
+    try {
+      const payload = { ...value };
+      const { data } = await api.put('/admin/settings/photocard', { value: payload });
+      setValue({ ...defaults, ...payload, ...(data || {}) });
+      toast.success('ফটোকার্ড টেমপ্লেট সংরক্ষণ হয়েছে');
+    } catch (e) { toast.error(errMsg(e)); }
+    finally { setBusy(false); }
   };
   const move = (e) => {
     if (!drag || !canvasRef.current) return;
@@ -35,7 +39,12 @@ export default function PhotoCardSettings() {
     set(drag + 'X', Number(x.toFixed(1)));
     set(drag + 'Y', Number(y.toFixed(1)));
   };
-  const startDrag = (e, key) => { if (!customize) return; e.preventDefault(); e.stopPropagation(); setDrag(key); e.currentTarget.setPointerCapture?.(e.pointerId); };
+  const startDrag = (e, key) => {
+    if (!customize) return;
+    e.preventDefault(); e.stopPropagation();
+    setDrag(key);
+    if (canvasRef.current?.setPointerCapture) canvasRef.current.setPointerCapture(e.pointerId);
+  };
   if (!value) return <Spinner />;
   const bg = value.backgroundUrl ? asset(value.backgroundUrl) : '';
   const logo = value.logoUrl ? asset(value.logoUrl) : '/logo.png';
