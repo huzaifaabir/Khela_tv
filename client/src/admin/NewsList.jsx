@@ -22,7 +22,7 @@ export default function NewsList() {
       <PageHead title="সব নিউজ"><Link to="/admin/news/new" className="btn-primary"><i className="fa-solid fa-plus" /> নতুন</Link></PageHead>
       <div className="card p-3 mb-4 grid gap-2 sm:grid-cols-3">
         <input className="input" placeholder="শিরোনাম খুঁজুন…" value={f.q} onChange={(e) => set('q', e.target.value)} />
-        <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="">সব অবস্থা</option><option value="published">প্রকাশিত</option><option value="draft">ড্রাফট</option><option value="scheduled">নির্ধারিত</option></select>
+        <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="">সব অবস্থা</option><option value="published">প্রকাশিত</option><option value="draft">ড্রাফট</option></select>
         <select className="input" value={f.category} onChange={(e) => set('category', e.target.value)}><option value="">সব ক্যাটাগরি</option>{cats.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select>
       </div>
       {!d ? <Spinner /> : (
