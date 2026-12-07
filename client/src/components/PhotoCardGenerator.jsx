@@ -21,6 +21,8 @@ async function imageData(src) {
 async function renderPng(node) {
   const clone = node.cloneNode(true);
   clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+  const bgMatch = getComputedStyle(node).backgroundImage.match(/url\(["']?(.*?)["']?\)/);
+  if (bgMatch?.[1]) clone.style.backgroundImage = `url("${await imageData(bgMatch[1])}")`;
   const imgs = [...clone.querySelectorAll('img')];
   const originals = [...node.querySelectorAll('img')];
   for (let i = 0; i < imgs.length; i += 1) {
@@ -54,7 +56,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
   const [busy, setBusy] = useState(false);
   const [headlineHtml, setHeadlineHtml] = useState('');
   const image = article.media?.type === 'image' ? asset(article.media.url) : '';
-  const date = today();
+  const date = article.publishedAt ? new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(article.publishedAt)) : today();
 
   useEffect(() => {
     api.get('/settings').then(({ data }) => setConfig(data.photoCard || {})).catch((e) => toast.error(errMsg(e)));
@@ -120,11 +122,11 @@ export default function PhotoCardGenerator({ article, onClose }) {
             <div style={{ height: '25px', display: 'flex', justifyContent: dateAlign === 'left' ? 'flex-start' : dateAlign === 'right' ? 'flex-end' : 'center', alignItems: 'center', fontSize: '12px', fontWeight: 700, letterSpacing: '.2px', textShadow: '0 1px 4px #000' }}>{date}</div>
             <div style={{ position: 'relative', marginTop: '10px' }}>
               <img src={image} crossOrigin="anonymous" alt="" style={{ display: 'block', width: '100%', height: '235px', objectFit: 'cover', border: '4px solid #e11d48', borderRadius: '10px', boxSizing: 'border-box' }} />
-              <div style={{ position: 'absolute', bottom: '-25px', left: logoAlign === 'left' ? '12px' : logoAlign === 'right' ? 'auto' : '50%', right: logoAlign === 'right' ? '12px' : 'auto', transform: logoAlign === 'center' ? 'translateX(-50%)' : 'none', width: '74px', height: '74px', borderRadius: '50%', background: '#fff', border: '3px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 2px 10px #0006' }}>
+              <div style={{ position: 'absolute', bottom: '-37px', left: logoAlign === 'left' ? '12px' : logoAlign === 'right' ? 'auto' : '50%', right: logoAlign === 'right' ? '12px' : 'auto', transform: logoAlign === 'center' ? 'translateX(-50%)' : 'none', width: '74px', height: '74px', borderRadius: '50%', background: '#fff', border: '3px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0 2px 10px #0006' }}>
                 <img src={logo} crossOrigin="anonymous" alt="Khela TV" style={{ width: '88%', height: '88%', objectFit: 'contain' }} />
               </div>
             </div>
-            <div style={{ marginTop: '42px', height: '115px', overflow: 'hidden', padding: '0 3px', textAlign: 'left', fontSize: `${fontSize}px`, fontWeight: 800, lineHeight: 1.35, color: '#fff', textShadow: '0 1px 3px #000' }}>
+            <div style={{ marginTop: '54px', height: '115px', overflow: 'hidden', padding: '0 3px', textAlign: 'left', fontSize: `${fontSize}px`, fontWeight: 800, lineHeight: 1.35, color: '#fff', textShadow: '0 1px 3px #000' }}>
               <div ref={headlineRef} contentEditable suppressContentEditableWarning onInput={updateHtml} style={{ outline: 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
             </div>
             <div style={{ position: 'absolute', bottom: '10px', left: '15px', right: '15px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10px', fontWeight: 700, textShadow: '0 1px 3px #000' }}>
