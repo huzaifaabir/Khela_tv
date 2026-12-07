@@ -291,6 +291,12 @@ const clean = {
     importantCategories: (v.importantCategories || []).map((s) => makeSlug(String(s))).slice(0, 12) }),
   social: (v) => (Array.isArray(v) ? v : []).slice(0, 20).map((s) => ({ platform: plain(s.platform, 40), url: url(s.url), icon: /^[a-z0-9 -]{3,60}$/i.test(s.icon || '') ? s.icon : 'fa-solid fa-link', active: !!s.active })).filter((s) => s.platform && s.url),
   editorial: (v) => (Array.isArray(v) ? v : []).slice(0, 20).map((e) => ({ title: plain(e.title, 60), name: plain(e.name, 80), designation: plain(e.designation, 100) })).filter((e) => e.title),
+  photocard: (v) => ({
+    backgroundUrl: safeUrl(v.backgroundUrl),
+    logoUrl: safeUrl(v.logoUrl),
+    datePosition: ['left', 'center', 'right'].includes(v.datePosition) ? v.datePosition : 'center',
+    logoPosition: ['left', 'center', 'right'].includes(v.logoPosition) ? v.logoPosition : 'left',
+  }),
 };
 r.get('/settings', superOnly, async (_q, res) => res.json(await getSettings()));
 r.put('/settings/:key', superOnly, async (req, res) => {
