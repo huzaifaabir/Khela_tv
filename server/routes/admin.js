@@ -234,7 +234,7 @@ r.get('/stats', async (req, res) => {
     News.aggregate([{ $match: o.author ? { author: o.author } : {} }, { $group: { _id: null, v: { $sum: '$views' } } }]),
     News.find(o).select('title status publishedAt views authorName').sort({ updatedAt: -1 }).limit(8).lean(),
     News.find(o).select('title views').sort({ views: -1 }).limit(5).lean(),
-    isSuper(req.user) ? ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean() : ActivityLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(10).lean(),
+    isAdmin(req.user) ? ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean() : ActivityLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(10).lean(),
     News.countDocuments(o),
   ]);
   res.json({ published, draft, pending, categories, users, totalNews, totalViews: views[0]?.v || 0, recent, top, activity });
