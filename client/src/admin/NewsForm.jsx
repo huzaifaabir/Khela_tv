@@ -14,6 +14,7 @@ export default function NewsForm() {
   const nav = useNavigate();
   const toast = useToast();
   const { isSuper, profile } = useAuth();
+  const isAdmin = profile?.role === 'admin' || isSuper;
   const [f, setF] = useState({ ...EMPTY, authorDesignation: profile.designation || '' });
   const [orig, setOrig] = useState(null);
   const [cats, setCats] = useState([]);
@@ -73,13 +74,13 @@ export default function NewsForm() {
         <div className="space-y-4">
           <div className="card p-4 space-y-3">
             <h3 className="font-bold">প্রকাশনা</h3>
-            {isSuper ? <button disabled={busy} onClick={publishNow} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> {isLive ? 'আপডেট করুন' : 'এখনই প্রকাশ করুন'}</button> : <button disabled={busy} onClick={submitForReview} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> রিভিউর জন্য জমা দিন</button>}
+            {isAdmin ? <button disabled={busy} onClick={publishNow} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> {isLive ? 'আপডেট করুন' : 'প্রকাশ করুন'}</button> : <button disabled={busy} onClick={submitForReview} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> Submit for Review</button>}
             <div className="grid grid-cols-2 gap-2">
               <button disabled={busy || isLive} onClick={() => save('draft', null)} className="btn-ghost"><i className="fa-regular fa-floppy-disk" /> ড্রাফট</button>
               <button disabled={busy} onClick={preview} className="btn-ghost"><i className="fa-solid fa-eye" /> প্রিভিউ</button>
             </div>
             {id && <div className="flex gap-2 border-t border-slate-200 dark:border-night-line pt-3">
-              {isSuper && orig?.status === 'published' && <button disabled={busy} onClick={unpublish} className="btn-ghost flex-1"><i className="fa-solid fa-eye-slash" /> আনপাবলিশ</button>}
+              {isAdmin && orig?.status === 'published' && <button disabled={busy} onClick={unpublish} className="btn-ghost flex-1"><i className="fa-solid fa-eye-slash" /> আনপাবলিশ</button>}
               <button onClick={() => setDel(true)} className="btn-ghost flex-1 text-red-600"><i className="fa-solid fa-trash" /> মুছুন</button>
             </div>}
           </div>
@@ -91,7 +92,7 @@ export default function NewsForm() {
               <input className="input" value={kw} onChange={(e) => setKw(e.target.value)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ',') && (e.preventDefault(), addKw())} onBlur={addKw} />
             </Field>
             <Field label="রিপোর্টারের পদবি"><input className="input" value={f.authorDesignation} onChange={(e) => set('authorDesignation', e.target.value)} placeholder="যেমন: ঢাকা জেলা প্রতিনিধি" /></Field>
-            {isSuper && <div className="space-y-1"><Toggle checked={f.isFeatured} onChange={(v) => set('isFeatured', v)} label="ফিচার্ড (হোমপেজের প্রধান খবর)" /><br /><Toggle checked={f.isBreaking} onChange={(v) => set('isBreaking', v)} label="ব্রেকিং নিউজ টিকারে দেখান" /></div>}
+            {isAdmin && <div className="space-y-1"><Toggle checked={f.isFeatured} onChange={(v) => set('isFeatured', v)} label="ফিচার্ড (হোমপেজের প্রধান খবর)" /><br /><Toggle checked={f.isBreaking} onChange={(v) => set('isBreaking', v)} label="ব্রেকিং নিউজ টিকারে দেখান" /></div>}
           </div>
           <div className="card p-4"><h3 className="font-bold mb-3">থাম্বনেইল ছবি / ভিডিও</h3><MediaUploader value={f.media} onChange={(m) => set('media', m)} /></div>
         </div>
