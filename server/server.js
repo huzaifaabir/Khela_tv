@@ -44,8 +44,8 @@ app.use(cors({ origin: (process.env.CLIENT_URL || '').split(',').map((s) => s.tr
 app.use(compression());
 if (!prod) app.use(morgan('dev'));
 app.use(express.json({ limit: '2mb' }));
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 600, standardHeaders: true, legacyHeaders: false }));
-app.use('/api/admin', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message: { message: 'অনেক বেশি অনুরোধ করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' } }));
+app.use('/api/admin', rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, message: { message: 'Admin API-তে অনুরোধের সীমা অতিক্রম হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' } }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '30d', immutable: true }));
 
 app.use('/api', publicRoutes);
