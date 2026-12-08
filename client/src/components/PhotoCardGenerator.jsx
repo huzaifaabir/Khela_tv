@@ -78,7 +78,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
   const updateHtml = () => setHeadlineHtml(headlineRef.current?.innerHTML || '');
   const saveStyle = async () => {
     setBusy(true);
-    try { const next = { ...config, headlineFontSize: fontSize, headlineBold: bold, headlineColor }; const { data } = await api.put('/admin/settings/photocard', { value: next }); setConfig(data); toast.success('হেডলাইন স্টাইল সংরক্ষণ হয়েছে'); }
+    try { const next = { ...config, headlineFontSize: fontSize, headlineBold: bold, headlineColor }; const { data } = await api.put('/admin/settings/photocard', { value: next }); setConfig(data); toast.success('ফটোকার্ডের ডিজাইন সংরক্ষণ হয়েছে'); }
     catch (e) { toast.error(errMsg(e)); }
     setBusy(false);
   };
@@ -144,9 +144,9 @@ export default function PhotoCardGenerator({ article, onClose }) {
               <button type="button" className="btn-ghost !p-2" onClick={() => setFontSize((v) => Math.min(180, v + 2))} title="ফন্ট বড়"><i className="fa-solid fa-plus" /></button>
               <button type="button" className={bold ? 'btn-primary !p-2' : 'btn-ghost !p-2'} onClick={() => setBold((v) => !v)} title="Bold"><i className="fa-solid fa-bold" /></button>
               <label className="btn-ghost !p-2 cursor-pointer" title="নির্বাচিত অংশের রং"><i className="fa-solid fa-palette" /><input className="w-5 h-5 ml-1 align-middle" type="color" value={headlineColor} onChange={(e) => { setHeadlineColor(e.target.value); format('foreColor', e.target.value); }} /></label>
-              {isSuper && <button className="btn-primary" disabled={busy} onClick={saveStyle}>টেমপ্লেট স্টাইল সেভ করুন</button>}
+              <button className="btn-primary" disabled={busy} onClick={saveStyle}>এই ডিজাইন সেভ করুন</button>
             </div>
-            <p className="meta">হেডলাইনের লেখা সম্পাদনা করুন, অংশ নির্বাচন করে রং দিন এবং Enter দিয়ে নতুন লাইন তৈরি করুন। সাইজ, Bold ও রং এই ফটোকার্ডে প্রয়োগ হবে। সুপারঅ্যাডমিন চাইলে টেমপ্লেট স্টাইলও সংরক্ষণ করতে পারবেন।</p>
+            <p className="meta">হেডলাইনের লেখা সম্পাদনা করুন, অংশ নির্বাচন করে রং দিন এবং Enter দিয়ে নতুন লাইন তৈরি করুন। পরিবর্তনগুলো সেভ করলে পরবর্তী ফটোকার্ডেও এই ডিজাইন ব্যবহার হবে।</p>
           </div> : <p className="meta">ফটোকার্ডের লেখা সম্পাদনা ও স্টাইল পরিবর্তনের সুবিধা শুধু অ্যাডমিনদের জন্য।</p>}
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary" disabled={busy} onClick={download}><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'ডাউনলোড'}</button>
