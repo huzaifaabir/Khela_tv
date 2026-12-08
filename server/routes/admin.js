@@ -22,7 +22,7 @@ async function uploadToImageKit(buffer, fileName, folder = '/khela-tv') {
   const form = new FormData();
   form.append('file', new Blob([buffer]), fileName);
   form.append('fileName', fileName);
-  form.append('folder', process.env.IMAGEKIT_UPLOAD_FOLDER || folder);
+  form.append('folder', folder);
   form.append('useUniqueFileName', 'true');
   const authHeader = Buffer.from(`${privateKey}:`).toString('base64');
   const response = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
