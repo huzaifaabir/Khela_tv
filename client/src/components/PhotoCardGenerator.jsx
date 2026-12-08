@@ -137,7 +137,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
         </div>
         <div className="space-y-4">
           {canCustomize ? <div className="space-y-2">
-            <label className="label">হেডলাইন কাস্টমাইজেশন (শুধু সুপারঅ্যাডমিন)</label>
+            <label className="label">হেডলাইন কাস্টমাইজেশন (অ্যাডমিনদের জন্য)</label>
             <div className="flex flex-wrap gap-2 items-center">
               <button type="button" className="btn-ghost !p-2" onClick={() => setFontSize((v) => Math.max(16, v - 2))} title="ফন্ট ছোট"><i className="fa-solid fa-minus" /></button>
               <span className="text-sm tabular-nums">{fontSize}px</span>
