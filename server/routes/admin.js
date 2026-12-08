@@ -99,7 +99,7 @@ r.post('/upload', uploadLimiter, upload.single('file'), async (req, res) => {
   }
   const img = sharp(f.buffer, { animated: false, limitInputPixels: 40_000_000 }).rotate();
   const metadata = await img.metadata();
-  if (!['jpeg', 'png'].includes(metadata.format || '')) return bad(res, 'শুধু JPG, PNG অথবা GIF ছবি আপলোড করুন');
+  if (!['jpeg', 'png', 'webp'].includes(metadata.format || '')) return bad(res, 'শুধু JPG, PNG, WebP অথবা GIF ছবি আপলোড করুন');
   const [optimized, thumbnail] = await Promise.all([
     img.clone().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(),
     img.clone().resize({ width: 480, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer(),
