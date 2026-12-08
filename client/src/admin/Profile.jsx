@@ -16,6 +16,7 @@ export default function Profile() {
   const [newPass, setNewPass] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
 
   const save = async () => {
     try {
@@ -76,12 +77,21 @@ export default function Profile() {
       <Field label="পদবি"><input className="input" value={f.designation} onChange={(e) => setF({ ...f, designation: e.target.value })} /></Field>
       <button className="btn-primary" onClick={save}>প্রোফাইল সংরক্ষণ</button>
     </div>
-    <div className="card p-4 max-w-xl space-y-3 mt-5">
-      <h3 className="font-bold">পাসওয়ার্ড পরিবর্তন</h3>
-      <Field label="বর্তমান পাসওয়ার্ড"><input type="password" autoComplete="current-password" className="input" value={oldPass} onChange={(e) => setOldPass(e.target.value)} /></Field>
-      <Field label="নতুন পাসওয়ার্ড"><input type="password" autoComplete="new-password" className="input" value={newPass} onChange={(e) => setNewPass(e.target.value)} /></Field>
-      <Field label="নতুন পাসওয়ার্ড নিশ্চিত করুন"><input type="password" autoComplete="new-password" className="input" value={confirmPass} onChange={(e) => setConfirmPass(e.target.value)} /></Field>
-      <button disabled={busy} className="btn-primary" onClick={changePass}>{busy ? 'পরিবর্তন হচ্ছে…' : 'পাসওয়ার্ড পরিবর্তন করুন'}</button>
+    <div className="card p-4 max-w-xl mt-5">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-bold">পাসওয়ার্ড পরিবর্তন</h3>
+        <button type="button" className="btn-primary" onClick={() => setShowPasswordForm((v) => !v)}>
+          {showPasswordForm ? 'বন্ধ করুন' : 'পাসওয়ার্ড পরিবর্তন করুন'}
+        </button>
+      </div>
+      {showPasswordForm && (
+        <div className="space-y-3 mt-4">
+          <Field label="বর্তমান পাসওয়ার্ড"><input type="password" autoComplete="current-password" className="input" value={oldPass} onChange={(e) => setOldPass(e.target.value)} /></Field>
+          <Field label="নতুন পাসওয়ার্ড"><input type="password" autoComplete="new-password" className="input" value={newPass} onChange={(e) => setNewPass(e.target.value)} /></Field>
+          <Field label="নতুন পাসওয়ার্ড নিশ্চিত করুন"><input type="password" autoComplete="new-password" className="input" value={confirmPass} onChange={(e) => setConfirmPass(e.target.value)} /></Field>
+          <button disabled={busy} className="btn-primary" onClick={changePass}>{busy ? 'পরিবর্তন হচ্ছে…' : 'পাসওয়ার্ড পরিবর্তন করুন'}</button>
+        </div>
+      )}
     </div>
   </>);
 }
