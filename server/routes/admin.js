@@ -218,7 +218,7 @@ r.get('/news', async (req, res) => {
 });
 r.get('/news/:id', async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) }).populate('category', 'name slug subcategories').lean();
-  if (!n) return bad(res, 'পাওয়া যায়নি', 404);
+  if (!n || (req.user.role === 'correspondent' && n.status === 'published')) return bad(res, 'পাওয়া যায়নি বা সম্পাদনার অনুমতি নেই', 404);
   res.json(n);
 });
 r.post('/news', async (req, res) => {
@@ -231,6 +231,7 @@ r.post('/news', async (req, res) => {
 r.put('/news/:id', async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
   if (!n) return bad(res, 'পাওয়া যায়নি বা অনুমতি নেই', 404);
+  if (req.user.role === 'correspondent' && n.status === 'published') return bad(res, 'প্রকাশিত সংবাদ প্রতিনিধি সম্পাদনা করতে পারবেন না।', 403);
   const p = await payload(req.body, req.user, false);
   p.publishedAt = p.status === 'published' ? (n.status === 'published' && n.publishedAt ? n.publishedAt : new Date()) : null;
   if (req.body.slug && makeSlug(req.body.slug) !== n.slug) p.slug = await uniqueSlug(News, makeSlug(req.body.slug), n._id);
