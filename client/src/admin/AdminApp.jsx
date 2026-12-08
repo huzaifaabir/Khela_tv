@@ -34,8 +34,8 @@ export default function AdminApp() {
         <Route path="footer" element={<A><FooterSettings /></A>} />
         <Route path="editorial" element={<A><EditorialSettings /></A>} />
         <Route path="settings" element={<A><SiteSettings /></A>} />
-        <Route path="photocard" element={<A><PhotoCardSettings /></A>} />
-        <Route path="ads" element={<A><AdsSettings /></A>} />
+        <Route path="photocard" element={<S><PhotoCardSettings /></S>} />
+        <Route path="ads" element={<S><AdsSettings /></S>} />
         <Route path="profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
