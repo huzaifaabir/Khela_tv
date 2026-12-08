@@ -9,14 +9,5 @@ const s = new mongoose.Schema({
   designation: { type: String, default: '', trim: true, maxlength: 100 },
   imageUrl: { type: String, default: '' },
   active: { type: Boolean, default: true },
-  gmailConnection: {
-    email: { type: String, default: '', select: false },
-    refreshTokenEncrypted: { type: String, default: '', select: false },
-    refreshTokenIv: { type: String, default: '', select: false },
-    refreshTokenTag: { type: String, default: '', select: false },
-    connectedAt: { type: Date, select: false },
-  },
-  gmailOAuthStateHash: { type: String, default: '', select: false },
-  gmailOAuthStateExpiresAt: { type: Date, select: false },
 }, { timestamps: true });
 export default mongoose.model('User', s);

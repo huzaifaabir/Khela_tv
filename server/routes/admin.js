@@ -11,8 +11,6 @@ import Category from '../models/Category.js';
 import Setting from '../models/Setting.js';
 import Ad from '../models/Ad.js';
 import ActivityLog from '../models/ActivityLog.js';
-import Invitation from '../models/Invitation.js';
-import { sendGmail } from '../utils/gmail.js';
 import { auth, adminOnly, superOnly } from '../middleware/auth.js';
 import { cleanHtml, plain } from '../utils/sanitize.js';
 import { makeSlug, uniqueSlug } from '../utils/slug.js';
@@ -274,71 +272,40 @@ r.get('/reporters', adminOnly, async (_q, res) => {
   res.json(users.map((u) => ({ ...u, totalPosts: byId.get(String(u._id)) || 0 })));
 });
 
-/* ---------- Users and invitations (superadmin) ---------- */
+/* ---------- Direct Firebase users (superadmin) ---------- */
 r.get('/users', superOnly, async (_q, res) => res.json(await User.find().sort({ createdAt: -1 }).lean()));
-r.get('/invitations', superOnly, async (_q, res) => res.json(await Invitation.find({ expiresAt: { $gt: new Date() } }).select('-tokenHash').sort({ createdAt: -1 }).lean()));
 r.post('/users', superOnly, async (req, res) => {
-  const { role, username, firstName, lastName, email, designation } = req.body;
+  const { role, username, firstName, lastName, email, designation, password } = req.body;
   const normalizedEmail = String(email || '').trim().toLowerCase();
   const normalizedUsername = plain(username, 30);
+  const cleanFirstName = plain(firstName, 60);
+  const cleanLastName = plain(lastName, 60);
+  const cleanDesignation = plain(designation, 100);
   if (!['admin', 'superadmin', 'correspondent'].includes(role)) return bad(res, 'অবৈধ অ্যাক্সেস টাইপ');
-  if (!normalizedUsername || normalizedUsername.length < 3 || !firstName || !/^\S+@\S+\.\S+$/.test(normalizedEmail)) return bad(res, 'সব আবশ্যক তথ্য সঠিকভাবে দিন');
-  if (await User.exists({ $or: [{ email: normalizedEmail }, { username: normalizedUsername }] }) || await Invitation.exists({ $or: [{ email: normalizedEmail }, { username: normalizedUsername }] })) return bad(res, 'ইমেইল বা ইউজারনেম ইতিমধ্যে ব্যবহৃত হচ্ছে', 409);
-  const inviteToken = crypto.randomBytes(32).toString('hex');
-  const invite = await Invitation.create({
-    email: normalizedEmail, username: normalizedUsername,
-    firstName: plain(firstName, 60), lastName: plain(lastName, 60),
-    role, designation: plain(designation, 100),
-    invitedBy: req.user._id, tokenHash: crypto.createHash('sha256').update(inviteToken).digest('hex'),
-    expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
-  });
-  const site = (process.env.SITE_URL || process.env.CLIENT_URL || '').split(',')[0].trim().replace(/\/$/, '');
-  if (!site) { await invite.deleteOne(); return bad(res, 'SITE_URL সেট করা নেই', 503); }
-  const link = site + '/accept-invite?token=' + inviteToken;
+  if (!normalizedUsername || normalizedUsername.length < 3 || !cleanFirstName || !/^\S+@\S+\.\S+$/.test(normalizedEmail)) return bad(res, 'সব আবশ্যক তথ্য সঠিকভাবে দিন');
+  if (typeof password !== 'string' || password.length < 8 || password.length > 128) return bad(res, 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষর এবং সর্বোচ্চ ১২৮ অক্ষরের হতে হবে');
+  if (await User.exists({ $or: [{ email: normalizedEmail }, { username: normalizedUsername }] })) return bad(res, 'ইমেইল বা ইউজারনেম ইতিমধ্যে ব্যবহৃত হচ্ছে', 409);
+  let firebaseUser;
   try {
-    await sendGmail(req.user, normalizedEmail, 'Khela TV অ্যাকাউন্টের আমন্ত্রণ', `
-      <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#202124">
-        <h2>Khela TV-তে আপনাকে আমন্ত্রণ</h2>
-        <p>হ্যালো ${plain(firstName,60)},</p>
-        <p>আপনাকে Khela TV-তে <b>${role === 'superadmin' ? 'সুপার অ্যাডমিন' : role === 'admin' ? 'অ্যাডমিন' : 'প্রতিনিধি'}</b> হিসেবে আমন্ত্রণ জানানো হয়েছে।</p>
-        <p>নিজের পাসওয়ার্ড সেট করে অ্যাকাউন্ট সক্রিয় করতে নিচের বাটনে ক্লিক করুন। লিংকটি ৪৮ ঘণ্টা কার্যকর থাকবে এবং একবারই ব্যবহার করা যাবে।</p>
-        <p><a href="${link}" style="display:inline-block;background:#d4101c;color:white;padding:12px 20px;border-radius:6px;text-decoration:none">অ্যাকাউন্ট সেটআপ করুন</a></p>
-        <p>আপনি এই আমন্ত্রণের অপেক্ষায় না থাকলে ইমেইলটি উপেক্ষা করুন।</p>
-        <p style="color:#666;font-size:12px">প্রেরক: ${req.user.email}</p>
-      </div>`);
+    firebaseUser = await admin.auth().createUser({
+      email: normalizedEmail, password,
+      displayName: [cleanFirstName, cleanLastName].filter(Boolean).join(' '),
+      emailVerified: false, disabled: false,
+    });
+    const user = await User.create({
+      firebaseUid: firebaseUser.uid, email: normalizedEmail, username: normalizedUsername,
+      firstName: cleanFirstName, lastName: cleanLastName, role, designation: cleanDesignation, active: true,
+    });
+    log(req.user, 'ইউজার তৈরি', normalizedEmail);
+    return res.status(201).json({ ok: true, message: 'ইউজার অ্যাকাউন্ট তৈরি হয়েছে', user });
   } catch (e) {
-    await invite.deleteOne();
-    return bad(res, e.message || 'Invitation ইমেইল পাঠানো যায়নি', 503);
+    if (firebaseUser?.uid) await admin.auth().deleteUser(firebaseUser.uid).catch(() => {});
+    if (e.code === 'auth/email-already-exists') return bad(res, 'এই ইমেইল Firebase Authentication-এ আগে থেকেই আছে', 409);
+    if (e.code === 'auth/invalid-password') return bad(res, 'পাসওয়ার্ড Firebase-এর শর্ত পূরণ করছে না');
+    if (e.code === 11000) return bad(res, 'ইমেইল বা ইউজারনেম ইতিমধ্যে ব্যবহৃত হচ্ছে', 409);
+    console.error('[ADMIN CREATE USER]', e);
+    return bad(res, 'অ্যাকাউন্ট তৈরি করা যায়নি। Firebase Admin credentials ও server logs পরীক্ষা করুন', 500);
   }
-  log(req.user, 'ইউজার আমন্ত্রণ', normalizedEmail);
-  res.status(201).json({ ok: true, message: 'Invitation পাঠানো হয়েছে', invitation: { _id: invite._id, email: invite.email, expiresAt: invite.expiresAt } });
-});
-r.post('/invitations/:id/resend', superOnly, async (req, res) => {
-  const invite = await Invitation.findById(oid(req.params.id));
-  if (!invite) return bad(res, 'Invitation পাওয়া যায়নি', 404);
-  const token = crypto.randomBytes(32).toString('hex');
-  invite.tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  invite.expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
-  invite.invitedBy = req.user._id;
-  await invite.save();
-  const site = (process.env.SITE_URL || process.env.CLIENT_URL || '').split(',')[0].trim().replace(/\/$/, '');
-  try {
-    await sendGmail(req.user, invite.email, 'Khela TV অ্যাকাউন্টের আমন্ত্রণ', `
-      <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#202124">
-        <h2>Khela TV-তে আপনাকে আমন্ত্রণ</h2><p>হ্যালো ${invite.firstName},</p>
-        <p>আপনার Khela TV অ্যাকাউন্ট সেটআপ সম্পন্ন করতে নিচের লিংকে ক্লিক করুন।</p>
-        <p><a href="${site}/accept-invite?token=${token}" style="display:inline-block;background:#d4101c;color:white;padding:12px 20px;border-radius:6px;text-decoration:none">অ্যাকাউন্ট সেটআপ করুন</a></p>
-        <p>লিংকটি ৪৮ ঘণ্টা কার্যকর থাকবে।</p><p style="color:#666;font-size:12px">প্রেরক: ${req.user.email}</p>
-      </div>`);
-  } catch (e) { return bad(res, e.message || 'ইমেইল পাঠানো যায়নি', 503); }
-  log(req.user, 'Invitation পুনরায় পাঠানো', invite.email);
-  res.json({ ok: true });
-});
-r.delete('/invitations/:id', superOnly, async (req, res) => {
-  const invite = await Invitation.findByIdAndDelete(oid(req.params.id));
-  if (!invite) return bad(res, 'Invitation পাওয়া যায়নি', 404);
-  log(req.user, 'Invitation বাতিল', invite.email);
-  res.json({ ok: true });
 });
 r.put('/users/:id', superOnly, async (req, res) => {
   const u = await User.findById(oid(req.params.id));
@@ -354,7 +321,7 @@ r.put('/users/:id', superOnly, async (req, res) => {
     if (self && !active) return bad(res, 'নিজের অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না');
     if (u.role === 'superadmin' && u.active && !active && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
     u.active = !!active;
-    await admin.auth().updateUser(u.firebaseUid, { disabled: !u.active }).catch(() => {});
+    await admin.auth().updateUser(u.firebaseUid, { disabled: !u.active });
   }
   if (firstName) u.firstName = plain(firstName, 60);
   if (lastName !== undefined) u.lastName = plain(lastName, 60);
@@ -368,7 +335,7 @@ r.delete('/users/:id', superOnly, async (req, res) => {
   if (!u) return bad(res, 'পাওয়া যায়নি', 404);
   if (String(u._id) === String(req.user._id)) return bad(res, 'নিজের অ্যাকাউন্ট মুছে ফেলা যাবে না');
   if (u.role === 'superadmin' && u.active && await User.countDocuments({ role: 'superadmin', active: true }) <= 1) return bad(res, 'অন্তত একজন সক্রিয় সুপারঅ্যাডমিন থাকতে হবে');
-  await admin.auth().deleteUser(u.firebaseUid).catch(() => {});
+  await admin.auth().deleteUser(u.firebaseUid);
   await u.deleteOne();
   log(req.user, 'ইউজার মুছেছেন', u.email);
   res.json({ ok: true });

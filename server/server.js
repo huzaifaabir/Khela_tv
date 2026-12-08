@@ -13,8 +13,6 @@ import connectDB from './config/db.js';
 import './config/firebase.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
-import gmailRoutes from './routes/gmail.js';
-import invitationRoutes from './routes/invitations.js';
 import News from './models/News.js';
 import Category from './models/Category.js';
 import { getSettings } from './utils/settings.js';
@@ -52,8 +50,6 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '3
 
 app.use('/api', publicRoutes);
 app.use('/api/admin', adminRoutes);
-app.use('/api/gmail', gmailRoutes);
-app.use('/api/invitations', invitationRoutes);
 app.use('/api', (_q, res) => res.status(404).json({ message: 'API পাওয়া যায়নি' }));
 
 app.get('/robots.txt', (_q, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /login\nSitemap: ${SITE}/sitemap.xml\n`));
