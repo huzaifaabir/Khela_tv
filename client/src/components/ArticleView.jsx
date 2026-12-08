@@ -3,12 +3,25 @@ import { Link } from 'react-router-dom';
 import SEO from './SEO.jsx';
 import NewsCard from './NewsCard.jsx';
 import Sidebar from './Sidebar.jsx';
+import AdSlot from './AdSlot.jsx';
 import PhotoCardGenerator from './PhotoCardGenerator.jsx';
 import { useToast } from './Toast.jsx';
 import { asset } from '../services/api.js';
+import { useSite } from '../contexts/SiteContext.jsx';
 import { fmtDate, catPath, newsPath, bn } from '../utils/format.js';
 
+function splitContentForAd(html = '') {
+  const matches = Array.from(html.matchAll(/<\/p\s*>/gi));
+  if (!matches.length) return [html, ''];
+  const point = matches[Math.min(2, matches.length - 1)];
+  const end = point.index + point[0].length;
+  return [html.slice(0, end), html.slice(end)];
+}
+
 export default function ArticleView({ article: a, related = [], prev, next, preview }) {
+  const { ads } = useSite();
+  const showArticleAd = !preview && ads.some((ad) => ad.active && ad.position === 'article-inline');
+  const [contentBeforeAd, contentAfterAd] = showArticleAd ? splitContentForAd(a.content) : [a.content, ''];
   const toast = useToast();
   const [photoCardOpen, setPhotoCardOpen] = useState(false);
   const url = `${window.location.origin}${newsPath(a.slug)}`;
@@ -51,7 +64,7 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
             {a.media.caption && <figcaption className="meta mt-2 text-center">{a.media.caption}</figcaption>}
           </figure>
         )}
-        <div className="ql-snow"><div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: a.content }} /></div>
+        <div className="ql-snow"><div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: contentBeforeAd }} />{showArticleAd && <AdSlot position="article-inline" className="my-6 no-print" />}{showArticleAd && contentAfterAd && <div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: contentAfterAd }} />}</div>
         {a.keywords?.length > 0 && <div className="flex gap-2 flex-wrap mt-8">{a.keywords.map((k) => <Link key={k} to={`/search?q=${encodeURIComponent(k)}`} className="text-xs px-3 py-1 rounded-full bg-slate-200 dark:bg-night-line hover:bg-brand hover:text-white transition">#{k}</Link>)}</div>}
         {a.media?.type === 'image' && !preview && <div className="mt-5 no-print"><button onClick={() => setPhotoCardOpen((v) => !v)} className="btn-primary"><i className="fa-solid fa-panorama" /> ফটোকার্ড তৈরি করুন</button></div>}
         {photoCardOpen && <PhotoCardGenerator article={a} onClose={() => setPhotoCardOpen(false)} />}
