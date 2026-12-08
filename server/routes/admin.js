@@ -65,8 +65,8 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
   fileFilter: (_q, f, cb) => {
     const ext = path.extname(f.originalname || '').toLowerCase();
     const font = ext === '.ttf' && ['font/ttf', 'application/x-font-ttf', 'application/octet-stream'].includes(f.mimetype);
-    const image = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) && /^image\\/(jpeg|png|webp|gif)$/.test(f.mimetype);
-    const video = ['.mp4', '.webm'].includes(ext) && /^video\\/(mp4|webm)$/.test(f.mimetype);
+    const image = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) && /^image\/(jpeg|png|webp|gif)$/.test(f.mimetype);
+    const video = ['.mp4', '.webm'].includes(ext) && /^video\/(mp4|webm)$/.test(f.mimetype);
     if (!font && !image && !video) return cb(new Error('এই ধরনের ফাইল আপলোড করা যাবে না'));
     cb(null, true);
   } });
