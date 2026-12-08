@@ -366,7 +366,7 @@ const clean = {
   }),
 };
 r.get('/settings', adminOnly, async (_q, res) => res.json(await getSettings()));
-r.put('/settings/:key', adminOnly, async (req, res) => {
+r.put('/settings/:key', (req, res, next) => req.params.key === 'photocard' ? superOnly(req, res, next) : adminOnly(req, res, next), async (req, res) => {
   const fn = clean[req.params.key];
   if (!fn) return bad(res, 'অবৈধ সেটিংস', 404);
   const value = fn(req.body.value ?? {});
@@ -376,16 +376,16 @@ r.put('/settings/:key', adminOnly, async (req, res) => {
 });
 
 /* ---------- Ads (superadmin) ---------- */
-r.get('/ads', adminOnly, async (_q, res) => res.json(await Ad.find().sort({ createdAt: -1 }).lean()));
-r.post('/ads', adminOnly, async (req, res) => {
+r.get('/ads', superOnly, async (_q, res) => res.json(await Ad.find().sort({ createdAt: -1 }).lean()));
+r.post('/ads', superOnly, async (req, res) => {
   const { title, imageUrl, link, position, active } = req.body;
   if (!title || !safeUrl(imageUrl)) return bad(res, 'শিরোনাম ও ছবি আবশ্যক');
   res.status(201).json(await Ad.create({ title: plain(title, 100), imageUrl: safeUrl(imageUrl), link: url(link), position: ['sidebar', 'header', 'inline'].includes(position) ? position : 'sidebar', active: active !== false }));
 });
-r.put('/ads/:id', adminOnly, async (req, res) => {
+r.put('/ads/:id', superOnly, async (req, res) => {
   const a = await Ad.findByIdAndUpdate(oid(req.params.id), { active: !!req.body.active }, { new: true });
   a ? res.json(a) : bad(res, 'পাওয়া যায়নি', 404);
 });
-r.delete('/ads/:id', adminOnly, async (req, res) => { await Ad.findByIdAndDelete(oid(req.params.id)); res.json({ ok: true }); });
+r.delete('/ads/:id', superOnly, async (req, res) => { await Ad.findByIdAndDelete(oid(req.params.id)); res.json({ ok: true }); });
 
 export default r;
