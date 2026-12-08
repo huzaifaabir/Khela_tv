@@ -42,7 +42,8 @@ async function renderPng(node, width, height, fontUrl) {
 
 export default function PhotoCardGenerator({ article, onClose }) {
   const toast = useToast();
-  const { isSuper } = useAuth();
+  const { isSuper, profile } = useAuth();
+  const canCustomize = ['admin', 'superadmin'].includes(profile?.role);
   const cardRef = useRef(null), headlineRef = useRef(null), selectionRef = useRef(null);
   const [config, setConfig] = useState(null);
   const [fontSize, setFontSize] = useState(58);
@@ -69,7 +70,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
 
   const saveSelection = () => { const s = window.getSelection(); if (s?.rangeCount && headlineRef.current?.contains(s.anchorNode)) selectionRef.current = s.getRangeAt(0).cloneRange(); };
   const format = (command, value) => {
-    if (!isSuper) return;
+    if (!canCustomize) return;
     headlineRef.current?.focus();
     if (selectionRef.current) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(selectionRef.current); }
     document.execCommand(command, false, value); saveSelection(); setHeadlineHtml(headlineRef.current?.innerHTML || '');
@@ -128,14 +129,14 @@ export default function PhotoCardGenerator({ article, onClose }) {
               <img src={logo} crossOrigin="anonymous" alt="Khela TV" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             </div>
             <div style={{ position: 'absolute', left: '5%', right: '5%', top: '68%', bottom: '13%', overflow: 'hidden', padding: '0 3px', textAlign: 'center', fontSize: `${fontSize * scale}px`, fontWeight: bold ? 800 : 500, lineHeight: 1.3, color: headlineColor }}>
-              <div ref={headlineRef} contentEditable={isSuper} suppressContentEditableWarning onInput={updateHtml} onMouseUp={saveSelection} onKeyUp={saveSelection} style={{ outline: 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
+              <div ref={headlineRef} contentEditable={canCustomize} suppressContentEditableWarning onInput={updateHtml} onMouseUp={saveSelection} onKeyUp={saveSelection} style={{ outline: 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
             </div>
 
           </div>
           <p className="meta text-center mt-2">প্রিভিউ · {width} × {height} px</p>
         </div>
         <div className="space-y-4">
-          {isSuper ? <div className="space-y-2">
+          {canCustomize ? <div className="space-y-2">
             <label className="label">হেডলাইন কাস্টমাইজেশন (শুধু সুপারঅ্যাডমিন)</label>
             <div className="flex flex-wrap gap-2 items-center">
               <button type="button" className="btn-ghost !p-2" onClick={() => setFontSize((v) => Math.max(16, v - 2))} title="ফন্ট ছোট"><i className="fa-solid fa-minus" /></button>
@@ -143,10 +144,10 @@ export default function PhotoCardGenerator({ article, onClose }) {
               <button type="button" className="btn-ghost !p-2" onClick={() => setFontSize((v) => Math.min(180, v + 2))} title="ফন্ট বড়"><i className="fa-solid fa-plus" /></button>
               <button type="button" className={bold ? 'btn-primary !p-2' : 'btn-ghost !p-2'} onClick={() => setBold((v) => !v)} title="Bold"><i className="fa-solid fa-bold" /></button>
               <label className="btn-ghost !p-2 cursor-pointer" title="নির্বাচিত অংশের রং"><i className="fa-solid fa-palette" /><input className="w-5 h-5 ml-1 align-middle" type="color" value={headlineColor} onChange={(e) => { setHeadlineColor(e.target.value); format('foreColor', e.target.value); }} /></label>
-              <button className="btn-primary" disabled={busy} onClick={saveStyle}>স্টাইল সেভ করুন</button>
+              {isSuper && <button className="btn-primary" disabled={busy} onClick={saveStyle}>টেমপ্লেট স্টাইল সেভ করুন</button>}
             </div>
-            <p className="meta">হেডলাইনের লেখা সম্পাদনা করুন, অংশ নির্বাচন করে রং দিন এবং Enter দিয়ে নতুন লাইন তৈরি করুন। স্টাইল সেভ করলে পরের সব ফটোকার্ডে এই ডিফল্ট সেটিং থাকবে।</p>
-          </div> : <p className="meta">ফটোকার্ডের ডিজাইন ও হেডলাইন স্টাইল সুপারঅ্যাডমিন নির্ধারণ করেন।</p>}
+            <p className="meta">হেডলাইনের লেখা সম্পাদনা করুন, অংশ নির্বাচন করে রং দিন এবং Enter দিয়ে নতুন লাইন তৈরি করুন। সাইজ, Bold ও রং এই ফটোকার্ডে প্রয়োগ হবে। সুপারঅ্যাডমিন চাইলে টেমপ্লেট স্টাইলও সংরক্ষণ করতে পারবেন।</p>
+          </div> : <p className="meta">ফটোকার্ডের লেখা সম্পাদনা ও স্টাইল পরিবর্তনের সুবিধা শুধু অ্যাডমিনদের জন্য।</p>}
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary" disabled={busy} onClick={download}><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'ডাউনলোড'}</button>
             <button className="btn bg-[#1877F2] text-white" disabled={busy} onClick={share}><i className="fa-solid fa-share-nodes" /> শেয়ার</button>
