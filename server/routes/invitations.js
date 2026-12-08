@@ -23,9 +23,10 @@ r.post('/accept', async (req, res) => {
   if (!invite) return res.status(400).json({ message: 'Invitation লিংকটি মেয়াদোত্তীর্ণ বা ইতিমধ্যে ব্যবহার করা হয়েছে' });
   if (await User.exists({ $or: [{ email: invite.email }, { username: invite.username }] })) return res.status(409).json({ message: 'এই ইমেইল বা ইউজারনেম দিয়ে অ্যাকাউন্ট আগে থেকেই আছে' });
   let fb;
+  let createdUser;
   try {
     fb = await admin.auth().createUser({ email: invite.email, password, displayName: (invite.firstName + ' ' + invite.lastName).trim(), emailVerified: true, disabled: false });
-    const user = await User.create({
+    createdUser = await User.create({
       firebaseUid: fb.uid, email: invite.email, username: safe(invite.username, 30),
       firstName: safe(invite.firstName, 60), lastName: safe(invite.lastName, 60),
       role: invite.role, designation: safe(invite.designation, 100), active: true,
@@ -33,6 +34,7 @@ r.post('/accept', async (req, res) => {
     await invite.deleteOne();
     res.status(201).json({ ok: true, message: 'অ্যাকাউন্ট সক্রিয় হয়েছে। এখন লগইন করতে পারবেন।' });
   } catch (e) {
+    if (createdUser?._id) await User.deleteOne({ _id: createdUser._id }).catch(() => {});
     if (fb?.uid) await admin.auth().deleteUser(fb.uid).catch(() => {});
     if (e.code === 'auth/email-already-exists') return res.status(409).json({ message: 'এই ইমেইল দিয়ে Firebase-এ অ্যাকাউন্ট আগে থেকেই আছে' });
     console.error('[INVITATION ACCEPT]', e);
