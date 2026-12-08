@@ -24,7 +24,11 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
   const [contentBeforeAd, contentAfterAd] = showArticleAd ? splitContentForAd(a.content) : [a.content, ''];
   const toast = useToast();
   const [photoCardOpen, setPhotoCardOpen] = useState(false);
-  const url = `${window.location.origin}${newsPath(a.slug)}`;
+  // Render serves crawler-readable, server-generated Open Graph tags for each article.
+  // Keep the public reading URL on Surge, but share the Render URL so Facebook/Messenger
+  // can read the article headline, description, and image before opening the link.
+  const shareOrigin = (import.meta.env.VITE_SHARE_ORIGIN || 'https://khela-tv.onrender.com').replace(/\\/$/, '');
+  const url = `${shareOrigin}${newsPath(a.slug)}`;
   const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success('লিংক কপি হয়েছে'); } catch { toast.error('কপি করা যায়নি'); } };
   const mediaUrl = a.media?.type === 'image' ? asset(a.media.url) : '';
   const imageUrl = mediaUrl ? (mediaUrl.startsWith('http://') || mediaUrl.startsWith('https://') ? mediaUrl : window.location.origin + mediaUrl) : undefined;
