@@ -18,4 +18,6 @@ const s = new mongoose.Schema({
 }, { timestamps: true });
 s.index({ status: 1, publishedAt: -1 });
 s.index({ keywords: 1 });
+s.index({ category: 1, status: 1, publishedAt: -1 });
+s.index({ status: 1, views: -1, publishedAt: -1 });
 export default mongoose.model('News', s);
