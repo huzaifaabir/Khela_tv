@@ -78,21 +78,37 @@ export default function Header() {
       <AnimatePresence>
         {mobile && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobile(false)} className="fixed inset-0 bg-black/50 z-50" />
-            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'tween', duration: 0.25 }} className="fixed right-0 top-0 bottom-0 w-72 bg-white dark:bg-night-card z-50 p-4 overflow-y-auto">
-              <div className="flex justify-between items-center mb-4"><span className="font-bold text-brand text-lg">মেনু</span><button onClick={() => setMobile(false)}><i className="fa-solid fa-xmark text-xl" /></button></div>
-              <Link to="/category/latest" onClick={() => setMobile(false)} className="block py-3 font-semibold border-b border-slate-100 dark:border-night-line">সর্বশেষ</Link>
-              {canAccessAdmin && <Link to="/admin" onClick={() => setMobile(false)} className="flex items-center gap-2 py-3 font-semibold text-brand border-b border-slate-100 dark:border-night-line"><i className="fa-solid fa-gauge-high" /> ড্যাশবোর্ড</Link>}
-              {categories.map((c) => (
-                <div key={c._id} className="border-b border-slate-100 dark:border-night-line">
-                  <div className="flex items-center justify-between">
-                    <Link to={catPath(c.slug)} onClick={() => setMobile(false)} className="py-3 font-semibold flex-1">{c.name}</Link>
-                    {c.subcategories.length > 0 && <button className="p-3" onClick={() => setOpenSub(openSub === c._id ? null : c._id)}><i className={`fa-solid fa-chevron-down text-xs transition ${openSub === c._id ? 'rotate-180' : ''}`} /></button>}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobile(false)} className="fixed inset-0 z-[100] bg-black/50" />
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'tween', duration: 0.25 }}
+              className="fixed inset-y-0 right-0 z-[101] flex h-[100dvh] max-h-[100dvh] w-[min(88vw,360px)] flex-col bg-white p-4 text-slate-800 shadow-2xl dark:bg-night-card dark:text-slate-100"
+              role="dialog"
+              aria-modal="true"
+              aria-label="মোবাইল মেনু"
+            >
+              <div className="mb-3 flex shrink-0 items-center justify-between border-b border-slate-200 pb-3 dark:border-night-line">
+                <span className="font-bold text-brand text-lg">মেনু</span>
+                <button type="button" onClick={() => setMobile(false)} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="মেনু বন্ধ করুন">
+                  <i className="fa-solid fa-xmark text-xl" />
+                </button>
+              </div>
+              <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="মোবাইল নেভিগেশন">
+                <Link to="/category/latest" onClick={() => setMobile(false)} className="block border-b border-slate-100 py-3 font-semibold dark:border-night-line">সর্বশেষ</Link>
+                {canAccessAdmin && <Link to="/admin" onClick={() => setMobile(false)} className="flex items-center gap-2 border-b border-slate-100 py-3 font-semibold text-brand dark:border-night-line"><i className="fa-solid fa-gauge-high" /> ড্যাশবোর্ড</Link>}
+                {categories.map((c) => (
+                  <div key={c._id} className="border-b border-slate-100 dark:border-night-line">
+                    <div className="flex items-center justify-between">
+                      <Link to={catPath(c.slug)} onClick={() => setMobile(false)} className="flex-1 py-3 font-semibold">{c.name}</Link>
+                      {c.subcategories?.length > 0 && <button type="button" aria-label={`${c.name} উপবিভাগ`} aria-expanded={openSub === c._id} className="p-3" onClick={() => setOpenSub(openSub === c._id ? null : c._id)}><i className={`fa-solid fa-chevron-down text-xs transition ${openSub === c._id ? 'rotate-180' : ''}`} /></button>}
+                    </div>
+                    {openSub === c._id && <div className="pb-2 pl-4">{c.subcategories.map((s) => <Link key={s._id} to={catPath(c.slug, s.slug)} onClick={() => setMobile(false)} className="block py-2 text-sm text-slate-600 dark:text-slate-300">{s.name}</Link>)}</div>}
                   </div>
-                  {openSub === c._id && <div className="pl-4 pb-2">{c.subcategories.map((s) => <Link key={s._id} to={catPath(c.slug, s.slug)} onClick={() => setMobile(false)} className="block py-1.5 text-sm text-slate-600 dark:text-slate-300">{s.name}</Link>)}</div>}
-                </div>
-              ))}
-            </motion.div>
+                ))}
+              </nav>
+            </motion.aside>
           </>
         )}
       </AnimatePresence>
