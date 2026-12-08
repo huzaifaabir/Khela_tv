@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { google } from 'googleapis';
 import User from '../models/User.js';
 import { auth, superOnly } from '../middleware/auth.js';
-import { createOAuthClient, redirectUri } from '../utils/gmail.js';
+import { createOAuthClient } from '../utils/gmail.js';
 
 const r = Router();
 const site = () => (process.env.SITE_URL || process.env.CLIENT_URL || 'https://khelatv.surge.sh').split(',')[0].trim().replace(/\/$/, '');
@@ -55,13 +55,15 @@ r.get('/oauth/callback', async (req, res) => {
     }
     if (tokens.refresh_token) {
       const keyData = encrypt(tokens.refresh_token);
-      Object.assign(user.gmailConnection, keyData);
+      user.set('gmailConnection.refreshTokenEncrypted', keyData.refreshTokenEncrypted);
+      user.set('gmailConnection.refreshTokenIv', keyData.refreshTokenIv);
+      user.set('gmailConnection.refreshTokenTag', keyData.refreshTokenTag);
     } else if (!user.gmailConnection?.refreshTokenEncrypted) {
       await user.save();
       return fail('Google refresh token দেয়নি। আবার Connect Gmail চাপুন এবং অনুমতি দিন');
     }
-    user.gmailConnection.email = gmailEmail;
-    user.gmailConnection.connectedAt = new Date();
+    user.set('gmailConnection.email', gmailEmail);
+    user.set('gmailConnection.connectedAt', new Date());
     await user.save();
     return res.redirect(site() + '/admin/users?gmail=connected');
   } catch (e) {
