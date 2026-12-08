@@ -2,7 +2,6 @@ import { Router } from 'express';
 import multer from 'multer';
 import sharp from 'sharp';
 import crypto from 'crypto';
-import fs from 'fs/promises';
 import path from 'path';
 import mongoose from 'mongoose';
 import admin from '../config/firebase.js';
