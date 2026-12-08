@@ -16,3 +16,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <HelmetProvider><BrowserRouter><ThemeProvider><ToastProvider><AuthProvider><SiteProvider><App /></SiteProvider></AuthProvider></ToastProvider></ThemeProvider></BrowserRouter></HelmetProvider>
   </React.StrictMode>
 );
+requestAnimationFrame(() => document.getElementById('boot-loader')?.remove());
