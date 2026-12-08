@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import api, { errMsg } from '../services/api.js';
 import { Spinner, Badge, PageHead, Confirm } from './ui.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -8,16 +8,18 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import { fmtDate, newsPath } from '../utils/format.js';
 export default function NewsList() {
   const toast = useToast();
+  const [searchParams] = useSearchParams();
   const { isSuper, profile } = useAuth();
   const isAdmin = profile?.role === 'admin' || isSuper;
   const canEdit = (n) => isAdmin || String(n.author) === String(profile?._id);
   const [d, setD] = useState(null);
   const [cats, setCats] = useState([]);
   const [reporters, setReporters] = useState([]);
-  const [f, setF] = useState({ q: '', status: '', category: '', author: '', page: 1 });
+  const [f, setF] = useState(() => ({ q: '', status: ['draft', 'pending', 'published'].includes(searchParams.get('status')) ? searchParams.get('status') : '', category: '', author: '', sort: searchParams.get('sort') === 'views' ? 'views' : '', page: 1 }));
   const [del, setDel] = useState(null);
   const load = useCallback(() => api.get('/admin/news', { params: f }).then((r) => setD(r.data)), [f]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
+  useEffect(() => { setF((current) => ({ ...current, status: ['draft', 'pending', 'published'].includes(searchParams.get('status')) ? searchParams.get('status') : '', sort: searchParams.get('sort') === 'views' ? 'views' : '', page: 1 })); }, [searchParams]);
   useEffect(() => { api.get('/admin/categories').then((r) => setCats(r.data)); }, []);
   useEffect(() => { if (isAdmin) api.get('/admin/reporters').then((r) => setReporters(r.data)).catch(() => {}); }, [isAdmin]);
   const status = async (n, s) => { try { await api.patch(`/admin/news/${n._id}/status`, { status: s }); toast.success('আপডেট হয়েছে'); load(); } catch (e) { toast.error(errMsg(e)); } };
@@ -29,6 +31,7 @@ export default function NewsList() {
       <div className={`card p-3 mb-4 grid gap-2 ${isAdmin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
         <input className="input" placeholder="শিরোনাম খুঁজুন…" value={f.q} onChange={(e) => set('q', e.target.value)} />
         <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="">সব অবস্থা</option><option value="pending">অনুমোদনের অপেক্ষায়</option><option value="published">প্রকাশিত</option><option value="draft">ড্রাফট</option></select>
+        <select className="input" value={f.sort} onChange={(e) => set('sort', e.target.value)}><option value="">সর্বশেষ আপডেট</option><option value="views">সর্বাধিক ভিউ</option></select>
         <select className="input" value={f.category} onChange={(e) => set('category', e.target.value)}><option value="">সব ক্যাটাগরি</option>{cats.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select>
         {isAdmin && <select className="input" value={f.author} onChange={(e) => set('author', e.target.value)}><option value="">সব প্রতিনিধি</option>{reporters.map((r) => <option key={r._id} value={r._id}>{r.firstName} {r.lastName} ({r.totalPosts})</option>)}</select>}
       </div>
