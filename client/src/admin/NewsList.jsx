@@ -28,7 +28,7 @@ export default function NewsList() {
   return (
     <>
       <PageHead title="সব নিউজ"><Link to="/admin/news/new" className="btn-primary"><i className="fa-solid fa-plus" /> নতুন</Link></PageHead>
-      <div className={`card p-3 mb-4 grid gap-2 ${isAdmin ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+      <div className={`card p-3 mb-4 grid gap-2 ${isAdmin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
         <input className="input" placeholder="শিরোনাম খুঁজুন…" value={f.q} onChange={(e) => set('q', e.target.value)} />
         <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="">সব অবস্থা</option><option value="pending">অনুমোদনের অপেক্ষায়</option><option value="published">প্রকাশিত</option><option value="draft">ড্রাফট</option></select>
         
