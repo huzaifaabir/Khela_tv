@@ -11,7 +11,8 @@ export default function NewsList() {
   const [searchParams] = useSearchParams();
   const { isSuper, profile } = useAuth();
   const isAdmin = profile?.role === 'admin' || isSuper;
-  const canEdit = (n) => isAdmin || String(n.author) === String(profile?._id);
+  const canEdit = (n) => isAdmin || (n.status !== 'published' && String(n.author) === String(profile?._id));
+  const canDelete = (n) => isAdmin || String(n.author) === String(profile?._id);
   const [d, setD] = useState(null);
   const [cats, setCats] = useState([]);
   const [reporters, setReporters] = useState([]);
@@ -48,7 +49,7 @@ export default function NewsList() {
                   {n.status === 'published' && <a href={newsPath(n.slug)} target="_blank" rel="noreferrer" title="দেখুন" className="btn-ghost !p-2"><i className="fa-solid fa-eye" /></a>}
                   {canEdit(n) && <Link to={`/admin/news/${n._id}/edit`} title="সম্পাদনা" className="btn-ghost !p-2"><i className="fa-solid fa-pen" /></Link>}
                   {isAdmin && (n.status === 'published' ? <button title="আনপাবলিশ" onClick={() => status(n, 'draft')} className="btn-ghost !p-2"><i className="fa-solid fa-eye-slash" /></button> : <button title="প্রকাশ" onClick={() => status(n, 'published')} className="btn-ghost !p-2"><i className="fa-solid fa-upload" /></button>)}
-                  {canEdit(n) && <button title="মুছুন" onClick={() => setDel(n)} className="btn-ghost !p-2 text-red-600"><i className="fa-solid fa-trash" /></button>}
+                  {canDelete(n) && <button title="মুছুন" onClick={() => setDel(n)} className="btn-ghost !p-2 text-red-600"><i className="fa-solid fa-trash" /></button>}
                 </td>
               </tr>))}</tbody>
           </table>
