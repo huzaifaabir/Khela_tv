@@ -363,13 +363,7 @@ const clean = {
     headlineFontSize: Math.min(180, Math.max(16, Number(v.headlineFontSize) || 58)),
     headlineBold: v.headlineBold !== false,
     headlineColor: /^#[0-9a-f]{6}$/i.test(v.headlineColor || '') ? v.headlineColor : '#ffffff',
-    headlineShadowEnabled: v.headlineShadowEnabled !== false,
-    headlineShadowColor: /^#[0-9a-f]{6}$/i.test(v.headlineShadowColor || '') ? v.headlineShadowColor : '#000000',
-    headlineShadowBlur: Math.min(30, Math.max(0, Number(v.headlineShadowBlur ?? 5))),
     dateColor: /^#[0-9a-f]{6}$/i.test(v.dateColor || '') ? v.dateColor : '#ffffff',
-    dateShadowEnabled: v.dateShadowEnabled !== false,
-    dateShadowColor: /^#[0-9a-f]{6}$/i.test(v.dateShadowColor || '') ? v.dateShadowColor : '#000000',
-    dateShadowBlur: Math.min(30, Math.max(0, Number(v.dateShadowBlur ?? 4))),
   }),
 };
 r.get('/settings', adminOnly, async (_q, res) => res.json(await getSettings()));
