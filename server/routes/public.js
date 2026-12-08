@@ -18,16 +18,17 @@ const paged = async (q, page, limit) => {
 r.get('/categories', async (_q, res) => {
   const cats = await Category.find({ active: true }).sort({ order: 1 }).lean();
   cats.forEach((c) => (c.subcategories = c.subcategories.filter((s) => s.active).sort((a, b) => a.order - b.order)));
-  res.set('Cache-Control', 'public, max-age=60').json(cats);
+  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120').json(cats);
 });
 r.get('/settings', async (_q, res) => {
   const s = await getSettings();
   s.social = s.social.filter((x) => x.active);
-  res.set('Cache-Control', 'public, max-age=60').json(s);
+  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120').json(s);
 });
-r.get('/ads', async (_q, res) => res.json(await Ad.find({ active: true }).lean()));
+r.get('/ads', async (_q, res) => { res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120'); res.json(await Ad.find({ active: true }).lean()); });
 
 r.get('/news/home', async (_q, res) => {
+  res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
   const s = await getSettings();
   const slugs = s.site.homeSections || [];
   const cats = await Category.find({ slug: { $in: slugs }, active: true }).lean();
@@ -58,14 +59,14 @@ r.get('/news', async (req, res) => {
     const sc = sub && c.subcategories.find((x) => x.slug === String(sub));
     if (sc) q.subcategory = sc._id;
   }
-  res.json(await paged(q, page, limit));
+  res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60').json(await paged(q, page, limit));
 });
 
 r.get('/search/suggest', async (req, res) => {
   const t = String(req.query.q || '').trim().slice(0, 100);
   if (t.length < 2) return res.json([]);
   const rx = new RegExp(esc(t), 'i');
-  res.json(await News.find({ ...pub(), $or: [{ title: rx }, { keywords: rx }] }).select('title slug').sort({ publishedAt: -1 }).limit(6).lean());
+  res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30').json(await News.find({ ...pub(), $or: [{ title: rx }, { keywords: rx }] }).select('title slug').sort({ publishedAt: -1 }).limit(6).lean());
 });
 r.get('/search', async (req, res) => {
   const t = String(req.query.q || '').trim().slice(0, 100);
@@ -90,7 +91,7 @@ r.get('/news/:slug', async (req, res) => {
     News.findOne({ ...pub(), publishedAt: { $lt: a.publishedAt } }).sort({ publishedAt: -1 }).select('title slug').lean(),
     News.findOne({ status: 'published', publishedAt: { $gt: a.publishedAt, $lte: new Date() } }).sort({ publishedAt: 1 }).select('title slug').lean(),
   ]);
-  res.json({ article: a, related, prev, next });
+  res.set('Cache-Control', 'no-store').json({ article: a, related, prev, next });
 });
 
 export default r;
