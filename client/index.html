@@ -13,7 +13,9 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="boot-loader" class="boot-loader" role="status" aria-label="Khela.tv লোড হচ্ছে"><div class="boot-mark"><span class="boot-ring"></span><img src="/logo.png" alt="Khela.tv" /></div><span>খেলা টিভি প্রস্তুত হচ্ছে…</span><i><b></b></i></div><div id="root"></div><style>
+.boot-loader{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f8fafc;color:#64748b;font:700 13px sans-serif}.boot-mark{width:86px;height:86px;position:relative;display:grid;place-items:center}.boot-mark img{width:54px;height:54px;object-fit:contain;animation:boot-pulse 1.5s ease-in-out infinite}.boot-ring{position:absolute;inset:1px;border:3px solid #d4101c22;border-top-color:#d4101c;border-right-color:#d4101c;border-radius:50%;animation:boot-spin 1.8s linear infinite}.boot-loader i{width:112px;height:3px;border-radius:9px;overflow:hidden;background:#94a3b833}.boot-loader i b{display:block;width:42%;height:100%;background:#d4101c;animation:boot-bar 1.15s ease-in-out infinite}@keyframes boot-spin{to{transform:rotate(360deg)}}@keyframes boot-pulse{50%{transform:scale(1.06);opacity:.78}}@keyframes boot-bar{from{transform:translateX(-115%)}to{transform:translateX(255%)}}@media(prefers-reduced-motion:reduce){.boot-mark img,.boot-ring,.boot-loader i b{animation:none}}
+</style>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
