@@ -61,26 +61,36 @@ r.put('/me', async (req, res) => {
 });
 
 /* ---------- Upload (ImageKit persistent storage) ---------- */
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024, files: 1 },
-  fileFilter: (_q, f, cb) => { const ext = path.extname(f.originalname || '').toLowerCase(); const font = ext === '.ttf' && ['font/ttf', 'application/x-font-ttf', 'application/octet-stream', 'application/x-tar'].includes(f.mimetype); const media = /^image\/(jpeg|png|webp|gif)$|^video\/(mp4|webm)$/.test(f.mimetype); cb(null, font || media); } });
-r.post('/upload', upload.single('file'), async (req, res) => {
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024, files: 1, fields: 10, parts: 12 },
+  fileFilter: (_q, f, cb) => {
+    const ext = path.extname(f.originalname || '').toLowerCase();
+    const font = ext === '.ttf' && ['font/ttf', 'application/x-font-ttf', 'application/octet-stream'].includes(f.mimetype);
+    const image = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) && /^image\\/(jpeg|png|webp|gif)$/.test(f.mimetype);
+    const video = ['.mp4', '.webm'].includes(ext) && /^video\\/(mp4|webm)$/.test(f.mimetype);
+    if (!font && !image && !video) return cb(new Error('এই ধরনের ফাইল আপলোড করা যাবে না'));
+    cb(null, true);
+  } });
+const uploadLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { message: 'আপলোডের সীমা অতিক্রম হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' } });
+r.post('/upload', uploadLimiter, upload.single('file'), async (req, res) => {
   const f = req.file;
   if (!f) return bad(res, 'ফাইল পাওয়া যায়নি');
   const id = crypto.randomBytes(10).toString('hex');
   const ext = path.extname(f.originalname || '').toLowerCase();
   if (ext === '.ttf') {
-    if (f.size > 10 * 1024 * 1024) return bad(res, 'ফন্ট ফাইল ১০MB এর বেশি হতে পারবে না');
+    if (f.size > 5 * 1024 * 1024) return bad(res, 'ফন্ট ফাইল ৫MB এর বেশি হতে পারবে না');
     const url = await uploadToImageKit(f.buffer, `${id}.ttf`, '/khela-tv/fonts');
     return res.json({ type: 'font', url });
   }
   if (f.mimetype.startsWith('video/')) {
-    if (f.size > 100 * 1024 * 1024) return bad(res, 'ভিডিও ১০০MB এর বেশি হতে পারবে না');
+    if (f.size > 50 * 1024 * 1024) return bad(res, 'ভিডিও ৫০MB এর বেশি হতে পারবে না');
     const name = `${id}.${f.mimetype === 'video/webm' ? 'webm' : 'mp4'}`;
     const url = await uploadToImageKit(f.buffer, name, '/khela-tv/videos');
     return res.json({ type: 'video', url, thumbUrl: '' });
   }
   if (f.size > 10 * 1024 * 1024) return bad(res, 'ছবি ১০MB এর বেশি হতে পারবে না');
-  const img = sharp(f.buffer, { animated: false }).rotate();
+  const img = sharp(f.buffer, { animated: false, limitInputPixels: 40_000_000 }).rotate();
+  const metadata = await img.metadata();
+  if (!['jpeg', 'png', 'webp', 'gif'].includes(metadata.format || '')) return bad(res, 'ছবির ফরম্যাট সঠিক নয়');
   const [optimized, thumbnail] = await Promise.all([
     img.clone().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(),
     img.clone().resize({ width: 480, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer(),
