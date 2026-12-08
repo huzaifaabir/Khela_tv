@@ -98,7 +98,7 @@ export function AdsSettings() {
     <PageHead title="বিজ্ঞাপন" />
     <div className="card p-4 grid gap-3 sm:grid-cols-2 mb-4">
       <Field label="শিরোনাম"><input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-      <Field label="অবস্থান"><select className="input" value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })}><option value="sidebar">সাইডবার</option><option value="inline">হোমপেজ ইনলাইন</option><option value="header">হেডার</option></select></Field>
+      <Field label="অবস্থান"><select className="input" value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })}><option value="sidebar">সাইডবার</option><option value="inline">হোমপেজ ইনলাইন</option><option value="article-inline">সংবাদের বিস্তারিতের মাঝে</option><option value="header">হেডার</option></select></Field>
       <Field label="লিংক (ঐচ্ছিক)"><input className="input" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} /></Field>
       <Field label="ব্যানার ছবি"><input type="file" accept="image/*" className="text-sm" onChange={async (e) => { try { const r = await uploadFile(e.target.files[0]); setF({ ...f, imageUrl: r.url }); } catch (x) { toast.error(errMsg(x)); } }} />{f.imageUrl && <img src={asset(f.imageUrl)} className="h-16 mt-2 rounded" alt="" />}</Field>
       <div><button className="btn-primary" onClick={add}>যোগ করুন</button></div>
