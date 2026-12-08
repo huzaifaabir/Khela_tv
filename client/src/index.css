@@ -58,3 +58,16 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
   .print-article .article-body { color: #000 !important; font-size: 12pt !important; line-height: 1.65 !important; }
   aside { display: none !important; }
 }
+
+/* Branded loading and subtle interface motion */
+.brand-loader{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:28px 16px;color:#64748b}
+.brand-loader-screen{min-height:58vh}.brand-loader-mark{position:relative;width:86px;height:86px;display:grid;place-items:center}
+.brand-loader-ring{position:absolute;inset:1px;border-radius:50%;border:3px solid rgba(212,16,28,.14);border-top-color:#D4101C;border-right-color:#D4101C}
+.brand-loader-logo{width:54px;height:54px;object-fit:contain}.brand-loader-label{font-size:13px;font-weight:700;letter-spacing:.02em}
+.brand-loader-track{width:112px;height:3px;border-radius:99px;overflow:hidden;background:rgba(148,163,184,.22)}
+.brand-loader-track span{display:block;width:42%;height:100%;border-radius:inherit;background:#D4101C;animation:brand-loading 1.15s ease-in-out infinite}
+@keyframes brand-loading{0%{transform:translateX(-115%)}100%{transform:translateX(255%)}}
+.card{transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,23,42,.09)}
+button,a{-webkit-tap-highlight-color:transparent}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
