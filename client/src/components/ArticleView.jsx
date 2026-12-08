@@ -43,7 +43,8 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 grid gap-8 lg:grid-cols-[1fr_320px]">
       {!preview && <SEO title={a.title} description={a.subtitle || a.excerpt} image={a.media?.type === 'image' ? a.media.url : undefined} path={newsPath(a.slug)} type="article" jsonLd={ld} />}
-      <article className="min-w-0">
+      <article className="min-w-0 print-article">
+        <div className="print-only-logo" aria-hidden="true"><img src="/logo.png" alt="Khela.tv" /></div>
         <nav className="meta mb-3 flex gap-2 items-center flex-wrap no-print">
           <Link to="/" className="hover:text-brand">হোম</Link> <i className="fa-solid fa-angle-right text-[9px]" />
           <Link to={catPath(a.category.slug)} className="hover:text-brand">{a.category.name}</Link>
