@@ -90,9 +90,16 @@ r.post('/upload', uploadLimiter, upload.single('file'), async (req, res) => {
     return res.json({ type: 'video', url, thumbUrl: '' });
   }
   if (f.size > 10 * 1024 * 1024) return bad(res, 'ছবি ১০MB এর বেশি হতে পারবে না');
+  // Preserve animated GIF frames by uploading the original file without Sharp re-encoding.
+  if (ext === '.gif') {
+    const metadata = await sharp(f.buffer, { animated: true, limitInputPixels: 40_000_000 }).metadata();
+    if (metadata.format !== 'gif') return bad(res, 'GIF ফাইলের ফরম্যাট সঠিক নয়');
+    const url = await uploadToImageKit(f.buffer, `${id}.gif`, '/khela-tv/ads');
+    return res.json({ type: 'image', url, thumbUrl: url, format: 'gif' });
+  }
   const img = sharp(f.buffer, { animated: false, limitInputPixels: 40_000_000 }).rotate();
   const metadata = await img.metadata();
-  if (!['jpeg', 'png', 'webp', 'gif'].includes(metadata.format || '')) return bad(res, 'ছবির ফরম্যাট সঠিক নয়');
+  if (!['jpeg', 'png'].includes(metadata.format || '')) return bad(res, 'শুধু JPG, PNG অথবা GIF ছবি আপলোড করুন');
   const [optimized, thumbnail] = await Promise.all([
     img.clone().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(),
     img.clone().resize({ width: 480, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer(),
