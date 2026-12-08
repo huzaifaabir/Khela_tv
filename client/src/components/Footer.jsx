@@ -19,7 +19,7 @@ export default function Footer() {
           </div>
         </div>
         <div><h4 className="font-bold text-white mb-3">গুরুত্বপূর্ণ বিভাগ</h4><ul className="space-y-1.5 text-sm">{important.map((c) => <li key={c._id}><Link to={catPath(c.slug)} className="hover:text-white">{c.name}</Link></li>)}</ul></div>
-        <div><h4 className="font-bold text-white mb-3">সম্পাদকীয়</h4><ul className="space-y-1.5 text-sm">{editors.length ? editors.map((e, i) => <li key={i}>{e.title}: <span className="text-white">{e.name}</span>{e.designation && <span className="text-xs"> ({e.designation})</span>}</li>) : <li className="text-slate-500">—</li>}</ul></div>
+        <div><h4 className="font-bold text-white mb-3">সম্পাদনা ও ব্যবস্থাপনা</h4><ul className="space-y-1.5 text-sm">{editors.length ? editors.map((e, i) => <li key={i}>{e.title}: <span className="text-white">{e.name}</span>{e.designation && <span className="text-xs"> ({e.designation})</span>}</li>) : <li className="text-slate-500">—</li>}</ul></div>
         <div><h4 className="font-bold text-white mb-3">যোগাযোগ</h4><ul className="space-y-1.5 text-sm">
           {f.email && <li><i className="fa-solid fa-envelope w-5" /> <a href={`mailto:${f.email}`}>{f.email}</a></li>}
           {f.phone && <li><i className="fa-solid fa-phone w-5" /> {f.phone}</li>}

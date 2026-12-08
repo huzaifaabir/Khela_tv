@@ -80,7 +80,7 @@ r.get('/search', async (req, res) => {
 });
 
 r.get('/news/:slug', async (req, res) => {
-  const a = await News.findOneAndUpdate({ slug: req.params.slug, ...pub() }, { $inc: { views: 1 } }, { new: true }).populate('category', 'name slug subcategories').populate('author', 'imageUrl').lean();
+  const a = await News.findOneAndUpdate({ slug: req.params.slug, ...pub() }, { $inc: { views: 1 } }, { new: true }).populate('category', 'name slug subcategories').populate('author', 'imageUrl firstName lastName').lean();
   if (!a) return res.status(404).json({ message: 'খবরটি পাওয়া যায়নি' });
   const sc = a.category.subcategories?.find((s) => String(s._id) === String(a.subcategory));
   a.subcategoryName = sc?.name; a.subcategorySlug = sc?.slug;

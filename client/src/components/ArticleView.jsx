@@ -15,6 +15,7 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
   const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success('লিংক কপি হয়েছে'); } catch { toast.error('কপি করা যায়নি'); } };
   const mediaUrl = a.media?.type === 'image' ? asset(a.media.url) : '';
   const imageUrl = mediaUrl ? (mediaUrl.startsWith('http://') || mediaUrl.startsWith('https://') ? mediaUrl : window.location.origin + mediaUrl) : undefined;
+  const authorName = [a.author?.firstName, a.author?.lastName].filter(Boolean).join(' ') || a.authorName || 'খেলা টিভি নিউজ ডেস্ক';
   const ld = {
     '@context': 'https://schema.org', '@type': 'NewsArticle', headline: a.title, description: a.subtitle || a.excerpt,
     image: imageUrl ? [imageUrl] : undefined,
@@ -34,7 +35,7 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
         <h1 className="text-2xl sm:text-4xl font-extrabold leading-tight">{a.title}</h1>
         {a.subtitle && <p className="text-lg sm:text-xl text-slate-600 dark:text-slate-300 mt-3">{a.subtitle}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-4 py-3 border-y border-slate-200 dark:border-night-line text-sm">
-          <span className="inline-flex items-center gap-2 font-semibold">{a.author?.imageUrl ? <img src={asset(a.author.imageUrl)} alt="" className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-night-line" /> : <span className="w-8 h-8 rounded-full bg-slate-200 dark:bg-night-line inline-flex items-center justify-center"><i className="fa-solid fa-user text-slate-500" /></span>}{a.authorDesignation && <span className="font-normal text-slate-600 dark:text-slate-300">{a.authorDesignation}</span>}</span>
+          <span className="inline-flex items-center gap-2 font-semibold">{a.author?.imageUrl ? <img src={asset(a.author.imageUrl)} alt="" className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-night-line" /> : <span className="w-8 h-8 rounded-full bg-slate-200 dark:bg-night-line inline-flex items-center justify-center"><i className="fa-solid fa-user text-slate-500" /></span>}<span>{authorName}</span>{a.authorDesignation && <span className="font-normal text-slate-600 dark:text-slate-300">{a.authorDesignation}</span>}</span>
           <span className="meta"><i className="fa-regular fa-clock" /> {fmtDate(a.publishedAt)}</span>
           <span className="meta"><i className="fa-regular fa-eye" /> {bn(a.views)} বার পঠিত</span>
         </div>
