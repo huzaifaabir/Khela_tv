@@ -41,4 +41,20 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 .dark .ql-editor { color: #e2e8f0; }
 .editor-wrap .ql-editor { min-height: 360px; font-size: 1.05rem; line-height: 1.9; }
 
-@media print { .no-print { display: none !important; } body { background: #fff; color: #000; } }
+@media screen { .print-only-logo { display: none; } }
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  body, body * { color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print { display: none !important; }
+  body > #root { background: #fff !important; }
+  .print-article { width: 100% !important; max-width: 100% !important; color: #000 !important; }
+  .print-article * { color: #000 !important; background-color: transparent !important; box-shadow: none !important; text-shadow: none !important; }
+  .print-article a { color: #000 !important; text-decoration: none !important; }
+  .print-only-logo { display: flex !important; justify-content: center; align-items: center; margin: 0 0 18px; }
+  .print-only-logo img { display: block; width: 150px; max-height: 75px; object-fit: contain; }
+  .print-article figure img, .print-article .article-body img { max-width: 100% !important; break-inside: avoid; }
+  .print-article h1, .print-article h2, .print-article h3, .print-article figure { break-inside: avoid; }
+  .print-article .article-body { color: #000 !important; font-size: 12pt !important; line-height: 1.65 !important; }
+  aside { display: none !important; }
+}
