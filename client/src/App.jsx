@@ -2,14 +2,15 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import Home from './pages/Home.jsx';
-import Category from './pages/Category.jsx';
-import Article from './pages/Article.jsx';
-import Search from './pages/Search.jsx';
+const Category = lazy(() => import('./pages/Category.jsx'));
+const Article = lazy(() => import('./pages/Article.jsx'));
+const Search = lazy(() => import('./pages/Search.jsx'));
 import { Navigate } from 'react-router-dom';
-import NotFound from './pages/NotFound.jsx';
+const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
 export default function App() {
   return (
+    <Suspense fallback={<div className="p-10 text-center">লোড হচ্ছে…</div>}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
@@ -21,5 +22,6 @@ export default function App() {
       </Route>
       <Route path="/admin/*" element={<Suspense fallback={<div className="p-10 text-center">লোড হচ্ছে…</div>}><AdminApp /></Suspense>} />
     </Routes>
+    </Suspense>
   );
 }
