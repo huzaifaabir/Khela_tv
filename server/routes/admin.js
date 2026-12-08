@@ -198,7 +198,7 @@ r.get('/news', async (req, res) => {
   if (oid(req.query.category)) q.category = req.query.category;
   if (req.query.q) q.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const [items, total, allTotal] = await Promise.all([
-    News.find(q).select('-content').sort(req.query.sort === 'views' ? { views: -1, updatedAt: -1 } : { updatedAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
+    News.find(q).select('-content').sort(req.query.sort === 'views' ? { views: -1, publishedAt: -1, createdAt: -1 } : { publishedAt: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
     News.countDocuments(q),
     News.countDocuments(baseQ),
   ]);
@@ -381,7 +381,7 @@ r.get('/ads', superOnly, async (_q, res) => res.json(await Ad.find().sort({ crea
 r.post('/ads', superOnly, async (req, res) => {
   const { title, imageUrl, link, position, active } = req.body;
   if (!title || !safeUrl(imageUrl)) return bad(res, 'শিরোনাম ও ছবি আবশ্যক');
-  res.status(201).json(await Ad.create({ title: plain(title, 100), imageUrl: safeUrl(imageUrl), link: url(link), position: ['sidebar', 'header', 'inline'].includes(position) ? position : 'sidebar', active: active !== false }));
+  res.status(201).json(await Ad.create({ title: plain(title, 100), imageUrl: safeUrl(imageUrl), link: url(link), position: ['sidebar', 'header', 'inline', 'article-inline'].includes(position) ? position : 'sidebar', active: active !== false }));
 });
 r.put('/ads/:id', superOnly, async (req, res) => {
   const a = await Ad.findByIdAndUpdate(oid(req.params.id), { active: !!req.body.active }, { new: true });
