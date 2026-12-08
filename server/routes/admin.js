@@ -198,7 +198,7 @@ r.get('/news', async (req, res) => {
   if (oid(req.query.category)) q.category = req.query.category;
   if (req.query.q) q.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const [items, total, allTotal] = await Promise.all([
-    News.find(q).select('-content').sort(req.query.sort === 'views' ? { views: -1, publishedAt: -1, createdAt: -1 } : { publishedAt: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
+    News.find(q).select('-content').sort({ publishedAt: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
     News.countDocuments(q),
     News.countDocuments(baseQ),
   ]);
@@ -367,7 +367,7 @@ const clean = {
   }),
 };
 r.get('/settings', adminOnly, async (_q, res) => res.json(await getSettings()));
-r.put('/settings/:key', (req, res, next) => req.params.key === 'photocard' ? superOnly(req, res, next) : adminOnly(req, res, next), async (req, res) => {
+r.put('/settings/:key', adminOnly, async (req, res) => {
   const fn = clean[req.params.key];
   if (!fn) return bad(res, 'অবৈধ সেটিংস', 404);
   const value = fn(req.body.value ?? {});
