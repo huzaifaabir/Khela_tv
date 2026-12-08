@@ -198,7 +198,7 @@ r.get('/news', async (req, res) => {
   if (oid(req.query.category)) q.category = req.query.category;
   if (req.query.q) q.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const [items, total, allTotal] = await Promise.all([
-    News.find(q).select('-content').sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
+    News.find(q).select('-content').sort(req.query.sort === 'views' ? { views: -1, updatedAt: -1 } : { updatedAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(),
     News.countDocuments(q),
     News.countDocuments(baseQ),
   ]);
