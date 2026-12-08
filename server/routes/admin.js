@@ -40,6 +40,7 @@ async function uploadToImageKit(buffer, fileName, folder = '/khela-tv') {
 
 const r = Router();
 r.use(auth);
+r.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 const isSuper = (u) => u.role === 'superadmin';
 const isAdmin = (u) => ['superadmin', 'admin'].includes(u.role);
 const fullName = (u) => `${u.firstName} ${u.lastName}`.trim();
@@ -67,7 +68,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
     const font = ext === '.ttf' && ['font/ttf', 'application/x-font-ttf', 'application/octet-stream'].includes(f.mimetype);
     const image = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) && /^image\/(jpeg|png|webp|gif)$/.test(f.mimetype);
     const video = ['.mp4', '.webm'].includes(ext) && /^video\/(mp4|webm)$/.test(f.mimetype);
-    if (!font && !image && !video) return cb(new Error('এই ধরনের ফাইল আপলোড করা যাবে না'));
+    if (!font && !image && !video) return cb(Object.assign(new Error('এই ধরনের ফাইল আপলোড করা যাবে না'), { status: 400 }));
     cb(null, true);
   } });
 const uploadLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { message: 'আপলোডের সীমা অতিক্রম হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' } });
