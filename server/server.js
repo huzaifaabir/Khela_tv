@@ -13,7 +13,6 @@ import connectDB from './config/db.js';
 import './config/firebase.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
-import { epaperPublicRoutes, epaperAdminRoutes } from './routes/epaper.js';
 import News from './models/News.js';
 import Category from './models/Category.js';
 import { getSettings } from './utils/settings.js';
