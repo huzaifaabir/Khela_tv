@@ -96,9 +96,11 @@ export default function PhotoCardGenerator({ article, onClose }) {
   const toast = useToast();
   const { profile } = useAuth();
   const canEditHeadline = ['admin', 'superadmin'].includes(profile?.role);
-  const [headline, setHeadline] = useState(article.title);
+  const [headline, setHeadline] = useState(article.photoCard?.headline || article.title);
   const [config, setConfig] = useState(null);
-  const [fontSize, setFontSize] = useState(58), [bold, setBold] = useState(true);
+  const [fontSize, setFontSize] = useState(Number(article.photoCard?.fontSize) || 58), [bold, setBold] = useState(article.photoCard?.bold !== false);
+  const [savedPhotoCard, setSavedPhotoCard] = useState(article.photoCard || null);
+  const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [previewBlob, setPreviewBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -117,8 +119,11 @@ export default function PhotoCardGenerator({ article, onClose }) {
   useEffect(() => {
     api.get('/settings', { params: { _photocardRefresh: Date.now() }, headers: { 'Cache-Control': 'no-cache' } }).then(({ data }) => {
       const c = data.photoCard || {};
-      setConfig(c); setFontSize(Number(c.headlineFontSize) || 58);
-      setBold(c.headlineBold !== false);
+      setConfig(c);
+      if (!article.photoCard) {
+        setFontSize(Number(c.headlineFontSize) || 58);
+        setBold(c.headlineBold !== false);
+      }
     }).catch((e) => toast.error(errMsg(e)));
   }, []);
   useEffect(() => {
@@ -166,6 +171,23 @@ export default function PhotoCardGenerator({ article, onClose }) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [config, image, logo, date, headline, fontSize, bold]);
+  const savePhotoCard = async () => {
+    if (!canEditHeadline) return;
+    setSaving(true);
+    try {
+      const { data } = await api.put('/admin/news/' + article._id + '/photocard', {
+        headline,
+        fontSize,
+        bold,
+      });
+      setSavedPhotoCard(data.photoCard);
+      toast.success('ফটোকার্ড সংরক্ষণ হয়েছে। এখন এটিই চূড়ান্ত ফটোকার্ড।');
+    } catch (e) {
+      toast.error(errMsg(e) || 'ফটোকার্ড সংরক্ষণ করা যায়নি');
+    } finally {
+      setSaving(false);
+    }
+  };
   const copyImage = async () => {
     setBusy(true);
     try {
@@ -238,12 +260,20 @@ export default function PhotoCardGenerator({ article, onClose }) {
                 </>
               ) : (
                 <p className="meta rounded-lg border border-slate-200 dark:border-night-line p-3">
-                  ফন্ট সাইজ ও Bold পরিবর্তন করার সুবিধা শুধু Admin ও Super Admin-এর জন্য।
+                  {savedPhotoCard ? 'Admin/Super Admin কর্তৃক সংরক্ষিত চূড়ান্ত ফটোকার্ড দেখছেন।' : 'ফন্ট সাইজ ও Bold পরিবর্তনের সুবিধা শুধু Admin ও Super Admin-এর জন্য।'}
                 </p>
               )}
               <label className="block text-sm font-semibold">হেডলাইন {canEditHeadline ? 'সম্পাদনা করুন (Enter দিয়ে নতুন লাইন)' : '(শুধু দেখার জন্য)'}
                 <textarea className="input mt-1" rows={4} value={headline} readOnly={!canEditHeadline} onChange={(e) => setHeadline(e.target.value)} placeholder="এখানে ফটোকার্ডের হেডলাইন লিখুন…" />
               </label>
+              {canEditHeadline && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <button type="button" className="btn-primary" disabled={saving || previewLoading || !previewBlob} onClick={savePhotoCard}>
+                    <i className="fa-regular fa-floppy-disk" /> {saving ? 'সংরক্ষণ হচ্ছে…' : 'ফটোকার্ড Save করুন'}
+                  </button>
+                  {savedPhotoCard && <span className="meta">সর্বশেষ সংরক্ষিত: {new Date(savedPhotoCard.updatedAt || Date.now()).toLocaleString('bn-BD')}</span>}
+                </div>
+              )}
             </div>
             <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-200 dark:border-night-line">
               <button className="btn-primary" disabled={busy || previewLoading || !previewBlob} onClick={download}><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'ডাউনলোড'}</button>
