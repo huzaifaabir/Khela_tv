@@ -59,7 +59,7 @@ async function renderPng({ width, height, config, image, logo, date, headline, f
     ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12 * scale); ctx.stroke();
   }
   ctx.fillStyle = config.dateColor || '#ffffff';
-  ctx.font = '700 ' + (Math.max(10, Number(config.dateFontSize) || 18)) + 'px "Noto Serif Bengali", sans-serif';
+  ctx.font = '700 ' + (Math.max(10, Number(config.dateFontSize) || 18)) + 'px ' + (config.fontUrl ? 'KhelaCardCustom, ' : '') + '"Noto Serif Bengali", sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(date, width * (Number(config.dateX ?? 50) / 100), height * (Number(config.dateY ?? 5) / 100));
   const logoImg = await loadImage(logo || '/logo.png');
@@ -130,7 +130,12 @@ export default function PhotoCardGenerator({ article, onClose }) {
   }, [config?.fontUrl]);
 
   const makeBlob = async () => {
-    if (config.fontUrl) await document.fonts?.load((bold ? '800 ' : '500 ') + fontSize + 'px KhelaCardCustom');
+    if (config.fontUrl) {
+      await Promise.all([
+        document.fonts?.load((bold ? '800 ' : '500 ') + fontSize + 'px KhelaCardCustom'),
+        document.fonts?.load('700 ' + (Math.max(10, Number(config.dateFontSize) || 18)) + 'px KhelaCardCustom'),
+      ]);
+    }
     return renderPng({
       width: Number(config.width) || 1080, height: Number(config.height) || 1080,
       config, image, logo, date, headline,
