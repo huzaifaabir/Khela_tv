@@ -23,7 +23,12 @@ r.get('/categories', async (_q, res) => {
 r.get('/settings', async (_q, res) => {
   const s = await getSettings();
   s.social = s.social.filter((x) => x.active);
-  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120').json(s);
+  // Photocard template settings are editable by admins and must be fresh
+  // whenever the generator opens; do not let browsers/CDNs reuse stale values.
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
+    .set('Pragma', 'no-cache')
+    .set('Expires', '0')
+    .json(s);
 });
 r.get('/ads', async (_q, res) => { res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120'); res.json(await Ad.find({ active: true }).lean()); });
 
