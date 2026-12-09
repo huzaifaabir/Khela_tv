@@ -137,6 +137,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
   // The preview itself is rendered from this PNG. Copy, download and share reuse
   // the exact same Blob so the exported image cannot differ from what is shown.
   useEffect(() => {
+    if (!config) return;
     let active = true;
     let objectUrl = '';
     setPreviewLoading(true);
