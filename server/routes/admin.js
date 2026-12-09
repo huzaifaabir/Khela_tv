@@ -80,12 +80,20 @@ r.post('/upload', uploadLimiter, upload.single('file'), async (req, res) => {
   const ext = path.extname(f.originalname || '').toLowerCase();
   if (ext === '.ttf') {
     if (f.size > 5 * 1024 * 1024) return bad(res, 'ফন্ট ফাইল ৫MB এর বেশি হতে পারবে না');
+    const signature = f.buffer.subarray(0, 4);
+    const validTtf = signature.equals(Buffer.from([0x00, 0x01, 0x00, 0x00])) || signature.toString('ascii') === 'true';
+    if (!validTtf) return bad(res, 'ফন্ট ফাইলটি বৈধ TrueType ফন্ট নয়');
     const url = await uploadToImageKit(f.buffer, `${id}.ttf`, '/khela-tv/fonts');
     return res.json({ type: 'font', url });
   }
   if (f.mimetype.startsWith('video/')) {
     if (f.size > 50 * 1024 * 1024) return bad(res, 'ভিডিও ৫০MB এর বেশি হতে পারবে না');
-    const name = `${id}.${f.mimetype === 'video/webm' ? 'webm' : 'mp4'}`;
+    const isWebm = f.mimetype === 'video/webm';
+    const validVideo = isWebm
+      ? f.buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+      : f.buffer.length >= 12 && f.buffer.toString('ascii', 4, 8) === 'ftyp';
+    if (!validVideo) return bad(res, 'ভিডিও ফাইলের প্রকৃত ফরম্যাট সঠিক নয়');
+    const name = `${id}.${isWebm ? 'webm' : 'mp4'}`;
     const url = await uploadToImageKit(f.buffer, name, '/khela-tv/videos');
     return res.json({ type: 'video', url, thumbUrl: '' });
   }
