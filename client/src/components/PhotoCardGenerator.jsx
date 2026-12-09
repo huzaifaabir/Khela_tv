@@ -73,7 +73,7 @@ async function renderPng({ width, height, config, image, logo, date, headline, f
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const lines = wrapText(ctx, text, width * .88);
   const lineHeight = size * 1.3, maxLines = Math.max(1, Math.floor((height * .28) / lineHeight));
-  const visible = lines.slice(0, maxLines), startY = height * .76 - ((visible.length - 1) * lineHeight) / 2;
+  const visible = lines.slice(0, maxLines), startY = height * .745 - ((visible.length - 1) * lineHeight) / 2;
   visible.forEach((line, i) => ctx.fillText(line, width / 2, startY + i * lineHeight, width * .9));
   return await new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PNG তৈরি করা যায়নি।')), 'image/png'));
 }
