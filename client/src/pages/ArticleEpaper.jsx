@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import './ArticleEpaper.css';
 import { Link, useParams } from 'react-router-dom';
 import api, { asset } from '../services/api.js';
 import { fmtShort } from '../utils/format.js';
@@ -93,28 +94,26 @@ async function loadFontCss() {
 function compactNewspaperParagraphs(root) {
   const body = root.querySelector('.newspaper-body');
   if (!body) return;
+
   const paragraphs = [...body.querySelectorAll('p')];
-  paragraphs.forEach((paragraph, index) => {
-    if (!paragraph.textContent.trim() && !paragraph.querySelector('img,video,iframe,svg')) {
-      paragraph.remove();
-      return;
-    }
-    const inline = document.createElement('span');
-    inline.innerHTML = paragraph.innerHTML;
-    inline.style.display = 'inline';
-    inline.style.margin = '0';
-    inline.style.padding = '0';
-    inline.style.fontSize = '13px';
-    inline.style.lineHeight = '1.05';
-    inline.style.fontWeight = '400';
-    paragraph.replaceWith(inline);
-    if (index < paragraphs.length - 1) inline.parentNode.insertBefore(document.createTextNode(' '), inline.nextSibling);
+  const kept = paragraphs.filter((paragraph) => {
+    const hasContent = paragraph.textContent.trim() || paragraph.querySelector('img,video,iframe,svg');
+    if (!hasContent) paragraph.remove();
+    return Boolean(hasContent);
   });
-  body.style.setProperty('font-size', '13px', 'important');
-  body.style.setProperty('line-height', '1.05', 'important');
-  body.style.setProperty('font-weight', '400', 'important');
-  body.style.setProperty('margin', '0', 'important');
-  body.style.setProperty('padding', '0', 'important');
+
+  kept.forEach((paragraph, index) => {
+    const inline = document.createElement('span');
+    inline.style.cssText = paragraph.style.cssText;
+    inline.style.setProperty('display', 'inline', 'important');
+    inline.style.setProperty('margin', '0', 'important');
+    inline.style.setProperty('padding', '0', 'important');
+    inline.innerHTML = paragraph.innerHTML;
+    paragraph.replaceWith(inline);
+    if (index < kept.length - 1) {
+      inline.parentNode.insertBefore(document.createTextNode(' '), inline.nextSibling);
+    }
+  });
 }
 
 function getClippingHeight(node) {

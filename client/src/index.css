@@ -1,32 +1,69 @@
-/* Traditional Bengali newspaper clipping + independent PNG export */
-.epaper-generator{max-width:1120px}
-.epaper-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 auto 14px;max-width:1000px}
-.epaper-notice{max-width:1000px;margin:0 auto 12px;padding:8px 12px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:4px;font-size:13px}
-.epaper-preview-wrap{width:100%;overflow:hidden;display:flex;justify-content:center;align-items:flex-start}
-.epaper-preview-stage{position:relative;width:100%;max-width:1000px;overflow:visible}
-.epaper-sheet{box-sizing:border-box;position:absolute;top:0;left:50%;width:1000px;min-height:300px;margin-left:-500px;padding:24px 30px 28px;background:#fff;color:#151515;border:2px solid #66717b;border-radius:2px;box-shadow:0 5px 24px rgba(15,23,42,.12);font-family:"Noto Serif Bengali","Kalpurush",serif;transform-origin:top center;overflow:visible}
-.epaper-masthead{display:grid;grid-template-columns:150px 1fr 175px;align-items:center;gap:18px;min-height:104px;padding:0 4px 12px}
-.epaper-logo{display:block;width:142px;height:76px;object-fit:contain;object-position:left center}
-.epaper-masthead-copy{text-align:center;line-height:1.15}
-.epaper-publication-line{font-size:17px;letter-spacing:.3px;color:#505963}
-.epaper-publication-name{font-family:"Noto Serif Bengali","Kalpurush",serif;font-size:58px;line-height:1.18;font-weight:800;letter-spacing:-1px;color:#171717;white-space:nowrap}
-.epaper-publication-tagline{font-size:17px;color:#424b54;margin-top:2px}
-.epaper-edition{display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:17px;color:#333;text-align:right}
-.epaper-edition strong{font-size:18px;font-weight:700}
-.epaper-divider{border-top:1px solid #66717b;border-bottom:1px solid #aab2b9;height:4px;margin:0 0 18px}
-.epaper-photo{width:89%;margin:0 auto 13px;text-align:center}
-.epaper-photo img{display:block;width:100%;height:auto;max-height:440px;object-fit:contain;margin:0 auto}
-.epaper-photo figcaption{font-size:16px;line-height:1.35;color:#555;margin-top:4px}
-.epaper-headline{width:94%;margin:0 auto 8px;text-align:center;font-family:"Noto Serif Bengali","Kalpurush",serif;font-size:42px;font-weight:700;line-height:1.28;color:#111}
-.epaper-subtitle{width:94%;margin:0 auto 8px;text-align:center;font-size:24px;line-height:1.35;color:#333}
-.epaper-byline{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;width:94%;margin:0 auto 12px;padding:6px 0;border-top:1px solid #aeb5bb;border-bottom:1px solid #aeb5bb;font-size:20px;line-height:1.4;color:#343a40}
-.epaper-body{width:94%;margin:0 auto;color:#171717}
-.epaper-body .newspaper-body{box-sizing:border-box;padding:0!important;margin:0!important;height:auto!important;overflow:visible!important;font-family:"Noto Serif Bengali","Kalpurush",serif!important;font-size:13px!important;line-height:1.05!important;font-weight:400!important;letter-spacing:0!important;color:#171717!important;text-align:justify!important;text-justify:inter-word;word-spacing:normal!important;white-space:normal!important;overflow-wrap:break-word;column-count:1!important;column-gap:0!important}
-.epaper-body .newspaper-body p{display:inline!important;margin:0!important;padding:0!important;text-indent:0!important;line-height:inherit!important;font-size:inherit!important;font-weight:400!important;vertical-align:baseline!important}
-.epaper-body .newspaper-body p::after{content:" "!important}
-.epaper-body .newspaper-body *{margin-block-start:0!important;margin-block-end:0!important;letter-spacing:0!important}
-.epaper-body .newspaper-body br{display:none!important}
-.epaper-body .newspaper-body img{max-width:100%;height:auto;break-inside:avoid}
-.epaper-body .newspaper-body h2,.epaper-body .newspaper-body h3,.epaper-body .newspaper-body h4{font-family:"Noto Serif Bengali","Kalpurush",serif!important;line-height:1.15!important}
-@media(max-width:700px){.epaper-toolbar{align-items:stretch}.epaper-toolbar>div{justify-content:flex-end}.epaper-notice{font-size:12px}}
-@media print{.epaper-toolbar,.epaper-notice{display:none!important}.epaper-preview-wrap{overflow:visible!important}.epaper-sheet{position:static!important;transform:none!important;margin:0!important;box-shadow:none!important}}
+@import url('https://fonts.maateen.me/kalpurush/font.css');
+@tailwind base; @tailwind components; @tailwind utilities;
+
+html { font-family: "Noto Serif Bengali", serif; scroll-behavior: smooth; }
+body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors duration-300; }
+.dark body { @apply bg-night text-slate-100; }
+::selection { @apply bg-brand text-white; }
+
+@layer components {
+  .card { @apply bg-white dark:bg-night-card rounded-xl shadow-card border border-slate-100 dark:border-night-line; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
+  .btn-ghost { @apply btn border border-slate-300 dark:border-night-line hover:bg-slate-100 dark:hover:bg-night-line; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .input { @apply w-full rounded-lg border border-slate-300 dark:border-night-line bg-white dark:bg-night px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand; }
+  .label { @apply block text-sm font-semibold mb-1; }
+  .skeleton { @apply animate-pulse bg-slate-200 dark:bg-night-line rounded; }
+  .section-title { @apply flex items-center justify-between border-b-2 border-brand pb-2 mb-4 text-xl font-bold; }
+  .meta { @apply text-xs text-slate-500 dark:text-slate-400; }
+}
+
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker-track { animation: ticker 45s linear infinite; }
+.ticker-track:hover { animation-play-state: paused; }
+
+/* Article body (Quill output) */
+.article-body.ql-editor { padding: 0; height: auto; overflow: visible; font-size: 1.15rem; line-height: 1.75; font-family: inherit; }
+.article-body p { margin: 0 0 .55em; }
+.article-body p:last-child { margin-bottom: 0; }
+.article-body img { max-width: 100%; height: auto; border-radius: .75rem; margin: 1.2rem auto; display: block; }
+.article-body iframe.ql-video { width: 100%; aspect-ratio: 16/9; height: auto; border-radius: .75rem; }
+.article-body blockquote { border-left: 4px solid #D4101C; background: rgba(212,16,28,.06); padding: .75rem 1rem; border-radius: 0 .5rem .5rem 0; }
+.article-body hr { margin: 1.5rem 0; border-color: rgba(100,116,139,.4); }
+.article-body a { color: #D4101C; text-decoration: underline; }
+.article-body h2, .article-body h3, .article-body h4 { font-weight: 700; margin: 1.4rem 0 .6rem; }
+.dark .ql-snow .ql-editor.article-body { color: #e2e8f0; }
+.ql-editor hr { border: 0; border-top: 1px solid #94a3b8; margin: 1rem 0; }
+/* Quill editor (admin) in dark mode */
+.dark .ql-toolbar, .dark .ql-container { border-color: #243049 !important; }
+.dark .ql-toolbar .ql-stroke { stroke: #cbd5e1; } .dark .ql-toolbar .ql-fill { fill: #cbd5e1; } .dark .ql-toolbar .ql-picker { color: #cbd5e1; }
+.dark .ql-editor { color: #e2e8f0; }
+.editor-wrap .ql-editor { min-height: 360px; font-size: 1.05rem; line-height: 1.9; }
+
+@media screen { .print-only-logo { display: none; } }
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  body, body * { color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print { display: none !important; }
+  body > #root { background: #fff !important; }
+  .print-article { width: 100% !important; max-width: 100% !important; color: #000 !important; }
+  .print-article * { color: #000 !important; background-color: transparent !important; box-shadow: none !important; text-shadow: none !important; }
+  .print-article a { color: #000 !important; text-decoration: none !important; }
+  .print-only-logo { display: flex !important; justify-content: center; align-items: center; margin: 0 0 18px; }
+  .print-only-logo img { display: block; width: 150px; max-height: 75px; object-fit: contain; }
+  .print-article figure img, .print-article .article-body img { max-width: 100% !important; break-inside: avoid; }
+  .print-article h1, .print-article h2, .print-article h3, .print-article figure { break-inside: avoid; }
+  .print-article .article-body { color: #000 !important; font-size: 12pt !important; line-height: 1.65 !important; }
+  aside { display: none !important; }
+}
+
+/* Branded loading and subtle interface motion */
+.brand-loader{min-height:190px;display:flex;align-items:center;justify-content:center;padding:28px 16px;color:#64748b}
+.brand-loader-screen{min-height:58vh}.brand-loader-mark{position:relative;width:86px;height:86px;display:grid;place-items:center}
+.brand-loader-ring{position:absolute;inset:1px;border-radius:50%;border:3px solid rgba(212,16,28,.14);border-top-color:#D4101C;border-right-color:#D4101C;animation:brand-loader-spin 1s linear infinite}@keyframes brand-loader-spin{to{transform:rotate(360deg)}}
+.brand-loader-logo{width:54px;height:54px;object-fit:contain}.card{transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,23,42,.09)}
+button,a{-webkit-tap-highlight-color:transparent}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
