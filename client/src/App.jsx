@@ -6,7 +6,6 @@ import Home from './pages/Home.jsx';
 const Category = lazy(() => import('./pages/Category.jsx'));
 const Article = lazy(() => import('./pages/Article.jsx'));
 const Search = lazy(() => import('./pages/Search.jsx'));
-const Epaper = lazy(() => import('./pages/Epaper.jsx'));
 import { Navigate } from 'react-router-dom';
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
@@ -19,8 +18,6 @@ export default function App() {
         <Route path="/category/:slug/:sub?" element={<Category />} />
         <Route path="/news/:slug" element={<Article />} />
         <Route path="/search" element={<Search />} />
-        <Route path="/epaper" element={<Epaper />} />
-        <Route path="/epaper/:date/:page?" element={<Epaper />} />
         <Route path="/login" element={<Navigate to="/admin" replace />} />
         <Route path="*" element={<NotFound />} />
       </Route>
