@@ -92,6 +92,7 @@ function sanitizeExportClone(clone) {
 function copyComputedStyles(source, clone) {
   const computed = window.getComputedStyle(source);
   for (const property of computed) {
+    if (property === 'visibility') continue;
     const value = computed.getPropertyValue(property);
     // External CSS images can taint the canvas when the SVG is rasterized.
     if (/url\s*\(/i.test(value) && !/^url\(\s*["']?data:/i.test(value.trim())) continue;
