@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import api, { asset } from '../services/api.js';
 import { fmtShort } from '../utils/format.js';
 import NotFound from './NotFound.jsx';
+import { useSite } from '../contexts/SiteContext.jsx';
 
 const EXPORT_WIDTH = 1000;
 const EXPORT_SCALE = 2;
@@ -137,6 +138,7 @@ function downloadBlob(blob, filename) {
 
 export default function ArticleEpaper() {
   const { slug } = useParams();
+  const { settings } = useSite();
   const sheetRef = useRef(null);
   const stageRef = useRef(null);
   const [article, setArticle] = useState(null);
@@ -252,6 +254,10 @@ export default function ArticleEpaper() {
   const designation = article.authorDesignation || article.author?.designation || '';
   const image = article.media?.type === 'image' && article.media.url ? asset(article.media.url) : '';
   const published = fmtShort(article.publishedAt);
+  const siteSettings = settings?.site || settings || {};
+  const publicationName = siteSettings.siteName || 'খেলা টিভি';
+  const publicationTagline = siteSettings.tagline || 'সত্যের সঙ্গে, খেলার পাশে';
+  const publicationLogo = siteSettings.logoUrl ? asset(siteSettings.logoUrl) : '/logo.png';
 
   return (
     <main className="epaper-generator mx-auto my-5 px-3 sm:px-5">
@@ -268,11 +274,11 @@ export default function ArticleEpaper() {
         <div className="epaper-preview-stage" ref={stageRef} style={{ height: sheetHeight ? `${sheetHeight * scale}px` : 'auto' }}>
           <article className="epaper-sheet" ref={sheetRef} style={{ transform: `scale(${scale})` }}>
             <header className="epaper-masthead">
-              <img src="/logo.png" alt="খেলা টিভি লোগো" className="epaper-logo" crossOrigin="anonymous" />
+              <img src={publicationLogo} alt={`${publicationName} লোগো`} className="epaper-logo" crossOrigin="anonymous" />
               <div className="epaper-masthead-copy">
                 <div className="epaper-publication-line">বাংলা সংবাদ • ক্রীড়া ও সমসাময়িক</div>
-                <div className="epaper-publication-name">খেলা টিভি</div>
-                <div className="epaper-publication-tagline">সত্যের সঙ্গে, খেলার পাশে</div>
+                <div className="epaper-publication-name">{publicationName}</div>
+                <div className="epaper-publication-tagline">{publicationTagline}</div>
               </div>
               <div className="epaper-edition"><span>অনলাইন সংস্করণ</span><strong>{published}</strong></div>
             </header>
