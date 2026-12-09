@@ -1,4 +1,5 @@
-import { lazy, Navigate, Route, Routes } from 'react-router-dom';
+import { lazy } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import AdminLayout from './AdminLayout.jsx';
 import Login from '../pages/Login.jsx';
