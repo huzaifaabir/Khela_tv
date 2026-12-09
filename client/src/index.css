@@ -67,33 +67,40 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 button,a{-webkit-tap-highlight-color:transparent}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+@import url('https://fonts.maateen.me/kalpurush/font.css');
+
 /* Single-story newspaper / e-paper view */
 .epaper-shell{max-width:980px}
 .epaper-actions{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.epaper-sheet{background:#fff;color:#111;border:1px solid #d7dce2;box-shadow:0 8px 30px rgba(15,23,42,.09);padding:clamp(22px,4vw,54px);font-family:"Noto Serif Bengali",serif}
-.epaper-masthead{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:14px}
-.epaper-logo{width:clamp(130px,22vw,210px);max-height:76px;object-fit:contain}
-.epaper-date{font-size:14px;font-weight:700;white-space:nowrap}
-.epaper-rule{border-top:4px double #171717;border-bottom:1px solid #171717;height:7px;margin-bottom:24px}
+.epaper-sheet{background:#fff;color:#111;border:2px solid #D4101C;border-radius:16px;box-shadow:0 8px 30px rgba(15,23,42,.09);padding:clamp(22px,4vw,54px);font-family:'Kalpurush',sans-serif;overflow:hidden}
+.epaper-masthead{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding-bottom:16px;text-align:center}
+.epaper-logo{display:block;width:clamp(145px,24vw,220px);max-height:82px;object-fit:contain;margin:0 auto}
+.epaper-date{font-size:17px;font-weight:700;white-space:nowrap;color:#333}
+.epaper-rule{border-top:3px solid #D4101C;border-bottom:1px solid #D4101C;height:7px;margin-bottom:24px}
 .epaper-hero{margin:0 0 22px}
 .epaper-hero img{display:block;width:100%;max-height:520px;object-fit:contain;background:#f4f4f4}
-.epaper-hero figcaption{font-size:12px;color:#555;text-align:center;margin-top:7px}
-.epaper-headline{font-size:clamp(28px,4.5vw,46px);font-weight:900;line-height:1.35;text-align:center;margin:0 0 12px;color:#111}
-.epaper-subtitle{text-align:center;font-size:19px;line-height:1.6;color:#333;margin:0 0 16px}
-.epaper-byline{text-align:center;font-size:14px;font-weight:700;border-top:1px solid #bbb;border-bottom:1px solid #bbb;padding:9px 0;margin:0 0 22px}
-.epaper-body .article-body{font-size:18px;line-height:1.9;color:#171717;text-align:justify;column-count:2;column-gap:32px;column-rule:1px solid #ddd}
-.epaper-body .article-body p{break-inside:avoid;margin-bottom:.8em}
+.epaper-hero figcaption{font-size:15px;color:#555;text-align:center;margin-top:7px}
+.epaper-headline{font-size:clamp(30px,4.5vw,48px);font-weight:700;line-height:1.3;text-align:center;margin:0 0 12px;color:#111}
+.epaper-subtitle{text-align:center;font-size:21px;line-height:1.5;color:#333;margin:0 0 16px}
+.epaper-byline{text-align:center;font-size:17px;font-weight:700;border-top:1px solid #bbb;border-bottom:1px solid #bbb;padding:9px 0;margin:0 0 22px}
+.epaper-body .article-body{font-family:'Kalpurush',sans-serif!important;font-size:21px;line-height:1.65;color:#171717;text-align:justify;column-count:1!important;column-gap:0;column-rule:0}
+.epaper-body .article-body p{display:inline;margin:0;padding:0}
+.epaper-body .article-body p::after{content:" "}
+.epaper-body .article-body p:last-child::after{content:""}
+.epaper-body .article-body br{display:none}
 .epaper-body .article-body img{max-width:100%;height:auto;break-inside:avoid}
-.epaper-footer{text-align:center;border-top:3px double #222;margin-top:28px;padding-top:10px;font-size:12px;font-weight:700;letter-spacing:.08em}
-@media(max-width:640px){.epaper-body .article-body{column-count:1;font-size:16px}.epaper-sheet{padding:18px}.epaper-date{font-size:12px}}
+.epaper-body .article-body h2,.epaper-body .article-body h3,.epaper-body .article-body h4{font-family:'Kalpurush',sans-serif!important;display:block}
+.epaper-footer{text-align:center;border-top:3px double #D4101C;margin-top:28px;padding-top:10px;font-size:15px;font-weight:700}
+@media(max-width:640px){.epaper-body .article-body{font-size:18px}.epaper-sheet{padding:18px;border-radius:12px}.epaper-date{font-size:15px}}
 @media print{
   @page{size:A4 portrait;margin:13mm}
   html,body,#root{background:#fff!important;color:#000!important}
+  body,body *{font-family:'Kalpurush',sans-serif!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .no-print,.epaper-actions{display:none!important}
   .epaper-shell{max-width:none!important;margin:0!important;padding:0!important}
-  .epaper-sheet{border:0!important;box-shadow:none!important;padding:0!important;width:100%!important}
+  .epaper-sheet{border:2px solid #D4101C!important;border-radius:12px!important;box-shadow:none!important;padding:9mm!important;width:100%!important}
   .epaper-masthead,.epaper-rule,.epaper-hero,.epaper-headline,.epaper-subtitle,.epaper-byline,.epaper-body,.epaper-footer{break-inside:avoid}
-  .epaper-body .article-body{font-size:11pt!important;line-height:1.65!important;column-count:2!important;column-gap:8mm!important;color:#000!important}
-  .epaper-body .article-body *{color:#000!important;background:transparent!important}
+  .epaper-body .article-body{font-family:'Kalpurush',sans-serif!important;font-size:14pt!important;line-height:1.55!important;column-count:1!important;column-gap:0!important;color:#000!important}
+  .epaper-body .article-body *{font-family:'Kalpurush',sans-serif!important;color:#000!important;background:transparent!important}
   .epaper-hero img{max-height:95mm!important;object-fit:contain!important}
 }
