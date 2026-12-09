@@ -6,7 +6,7 @@ import { fmtShort } from '../utils/format.js';
 import NotFound from './NotFound.jsx';
 import { useSite } from '../contexts/SiteContext.jsx';
 
-const EXPORT_WIDTH = 900;
+const EXPORT_WIDTH = 800;
 const EXPORT_SCALE = 2;
 
 function waitForImages(root) {
@@ -96,8 +96,11 @@ function compactNewspaperParagraphs(root) {
   if (!body) return;
 
   body.querySelectorAll('p').forEach((paragraph) => {
-    const hasContent = paragraph.textContent.trim() || paragraph.querySelector('img,video,iframe,svg');
-    if (!hasContent) {
+    // Remove empty editor paragraphs, including those containing only BR,
+    // whitespace, non-breaking spaces or zero-width characters.
+    const text = (paragraph.textContent || '').replace(/[\\s\\u00a0\\u200b\\u200c\\u200d\\ufeff]/g, '');
+    const hasMedia = paragraph.querySelector('img,video,iframe,svg');
+    if (!text && !hasMedia) {
       paragraph.remove();
       return;
     }
@@ -107,6 +110,9 @@ function compactNewspaperParagraphs(root) {
     paragraph.style.setProperty('font-size', '16px', 'important');
     paragraph.style.setProperty('line-height', '1.2', 'important');
   });
+
+  // A stray BR between paragraphs creates a visible blank line in the clipping.
+  body.querySelectorAll(':scope > br').forEach((lineBreak) => lineBreak.remove());
 
   body.style.setProperty('font-size', '16px', 'important');
   body.style.setProperty('line-height', '1.2', 'important');
