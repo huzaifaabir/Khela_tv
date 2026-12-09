@@ -355,8 +355,6 @@ export default function ArticleEpaper() {
   const image = article.media?.type === 'image' && article.media.url ? asset(article.media.url) : '';
   const published = fmtShort(article.publishedAt);
   const siteSettings = settings?.site || settings || {};
-  const publicationName = siteSettings.siteName || 'খেলা টিভি';
-  const publicationTagline = siteSettings.tagline || 'সত্যের সঙ্গে, খেলার পাশে';
   const publicationLogo = siteSettings.logoUrl ? asset(siteSettings.logoUrl) : '/logo.png';
   const epaperContent = normalizeEpaperContent(article.content || '');
 
@@ -375,11 +373,7 @@ export default function ArticleEpaper() {
         <div className="epaper-preview-stage" ref={stageRef} style={{ height: sheetHeight ? `${sheetHeight * scale}px` : 'auto' }}>
           <article className="epaper-sheet" ref={sheetRef} style={{ transform: `scale(${scale})` }}>
             <header className="epaper-masthead">
-              <img src={publicationLogo} alt={`${publicationName} লোগো`} className="epaper-logo" crossOrigin="anonymous" />
-              <div className="epaper-masthead-copy">
-                <div className="epaper-publication-name">{publicationName}</div>
-                <div className="epaper-publication-tagline">{publicationTagline}</div>
-              </div>
+              <img src={publicationLogo} alt="খেলা টিভি লোগো" className="epaper-logo" crossOrigin="anonymous" />
             </header>
             <div className="epaper-divider" />
             {image && <figure className="epaper-photo"><img src={image} alt={article.media?.caption || article.title} crossOrigin="anonymous" />{article.media?.caption && <figcaption>{article.media.caption}</figcaption>}</figure>}
