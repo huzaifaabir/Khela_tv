@@ -21,7 +21,7 @@ export default function NewsCard({ n, variant = 'card', index = 0 }) {
   const hover = { whileHover: { y: -3 }, transition: { duration: 0.2 } };
   if (variant === 'large')
     return (
-      <motion.div {...hover} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:false,amount:.12}} transition={{duration:.42,delay:Math.min(index*.045,.22)}} className="relative rounded-xl overflow-hidden group h-full min-h-[340px] sm:min-h-[380px] lg:min-h-[420px] shadow-card">
+      <motion.div {...hover} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.12}} transition={{duration:.42,delay:Math.min(index*.045,.22)}} className="relative rounded-xl overflow-hidden group h-full min-h-[340px] sm:min-h-[380px] lg:min-h-[420px] shadow-card">
         <Link to={to} className="block h-full">
           <div className="absolute inset-0"><Thumb media={n.media} alt={n.title} priority className="group-hover:scale-105 transition duration-500" /></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
@@ -35,7 +35,7 @@ export default function NewsCard({ n, variant = 'card', index = 0 }) {
     );
   if (variant === 'row')
     return (
-      <motion.div initial={{opacity:0,x:12}} whileInView={{opacity:1,x:0}} viewport={{once:false,amount:.15}} transition={{duration:.32}}><Link to={to} className="flex gap-3 group">
+      <motion.div initial={{opacity:0,x:12}} whileInView={{opacity:1,x:0}} viewport={{once:true,amount:.15}} transition={{duration:.32}}><Link to={to} className="flex gap-3 group">
         <div className="w-24 h-20 sm:w-28 shrink-0 rounded-lg overflow-hidden"><Thumb media={n.media} alt={n.title} className="group-hover:scale-105 transition" /></div>
         <div className="min-w-0">
           <h3 className="font-semibold leading-snug line-clamp-2 group-hover:text-brand transition">{n.title}</h3>
@@ -51,7 +51,7 @@ export default function NewsCard({ n, variant = 'card', index = 0 }) {
       </Link>
     );
   return (
-    <motion.article {...hover} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:false,amount:.12}} transition={{duration:.42,delay:Math.min(index*.045,.22)}} className="card overflow-hidden group h-full flex flex-col">
+    <motion.article {...hover} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.12}} transition={{duration:.42,delay:Math.min(index*.045,.22)}} className="card overflow-hidden group h-full flex flex-col">
       <Link to={to} className="block aspect-video overflow-hidden relative">
         <Thumb media={n.media} alt={n.title} className="group-hover:scale-105 transition duration-500" />
         {n.media?.type === 'video' && <span className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded"><i className="fa-solid fa-play" /> ভিডিও</span>}
