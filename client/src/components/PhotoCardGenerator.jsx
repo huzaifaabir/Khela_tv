@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import api, { asset, errMsg } from '../services/api.js';
 import { useToast } from './Toast.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import { uploadFile } from '../admin/uploadFile.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
@@ -93,12 +92,12 @@ async function copyText(text) {
 export default function PhotoCardGenerator({ article, onClose }) {
   const toast = useToast();
   const { profile } = useAuth();
-  const canCustomize = ['admin', 'superadmin'].includes(profile?.role);
-  const cardRef = useRef(null), headlineRef = useRef(null), selectionRef = useRef(null);
+  const canEditHeadline = ['admin', 'superadmin'].includes(profile?.role);
+  const [headline, setHeadline] = useState(article.title);
   const [config, setConfig] = useState(null);
   const [fontSize, setFontSize] = useState(58), [bold, setBold] = useState(true);
   const [headlineColor, setHeadlineColor] = useState('#ffffff');
-  const [busy, setBusy] = useState(false), [drag, setDrag] = useState('');
+  const [busy, setBusy] = useState(false);
   const image = article.media?.type === 'image' ? asset(article.media.url) : '';
   const date = article.publishedAt ? new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(article.publishedAt)) : today();
   const logo = config?.logoUrl ? asset(config.logoUrl) : '/logo.png';
@@ -118,9 +117,6 @@ export default function PhotoCardGenerator({ article, onClose }) {
     }).catch((e) => toast.error(errMsg(e)));
   }, []);
   useEffect(() => {
-    if (headlineRef.current && !headlineRef.current.innerHTML) headlineRef.current.innerHTML = esc(article.title);
-  }, [article.title, config]);
-  useEffect(() => {
     if (!config?.fontUrl) return;
     const style = document.createElement('style');
     style.textContent = '@font-face{font-family:KhelaCardCustom;src:url("' + asset(config.fontUrl) + '") format("truetype");font-display:swap}';
@@ -128,46 +124,23 @@ export default function PhotoCardGenerator({ article, onClose }) {
     return () => style.remove();
   }, [config?.fontUrl]);
 
-  const saveSelection = () => {
-    const s = window.getSelection();
-    if (s?.rangeCount && headlineRef.current?.contains(s.anchorNode)) selectionRef.current = s.getRangeAt(0).cloneRange();
-  };
-  const format = (command, value) => {
-    if (!canCustomize) return;
-    headlineRef.current?.focus();
-    if (selectionRef.current) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(selectionRef.current); }
-    document.execCommand(command, false, value);
-  };
-  const saveStyle = async () => {
-    setBusy(true);
-    try {
-      const next = { ...config, headlineFontSize: fontSize, headlineBold: bold, headlineColor };
-      const { data } = await api.put('/admin/settings/photocard', { value: next });
-      setConfig(data); toast.success('ফটোকার্ডের ডিজাইন সংরক্ষণ হয়েছে');
-    } catch (e) { toast.error(errMsg(e)); }
-    finally { setBusy(false); }
-  };
-  const upload = async (key, file) => {
-    if (!file) return;
-    setBusy(true);
-    try { const result = await uploadFile(file); setConfig((v) => ({ ...v, [key]: result.url })); toast.success('আপলোড সম্পন্ন'); }
-    catch (e) { toast.error(errMsg(e)); }
-    finally { setBusy(false); }
-  };
-  const moveElement = (event) => {
-    if (!drag || !cardRef.current || !canCustomize) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
-    const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
-    setConfig((v) => ({ ...v, [drag + 'X']: Number(x.toFixed(1)), [drag + 'Y']: Number(y.toFixed(1)) }));
-  };
   const makeBlob = async () => {
     if (config.fontUrl) await document.fonts?.load((bold ? '800 ' : '500 ') + fontSize + 'px KhelaCardCustom');
     return renderPng({
       width: Number(config.width) || 1080, height: Number(config.height) || 1080,
-      config, image, logo, date, headline: headlineRef.current?.innerText || article.title,
+      config, image, logo, date, headline,
       fontSize, bold, color: headlineColor,
     });
+  };
+  const copyImage = async () => {
+    setBusy(true);
+    try {
+      const blob = await makeBlob();
+      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('এই ব্রাউজারে ছবি কপি সমর্থিত নয়। Chrome/Edge-এ HTTPS ব্যবহার করুন।');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      toast.success('ফটোকার্ডের ছবি কপি হয়েছে');
+    } catch (e) { toast.error(e.message || 'ছবি কপি করা যায়নি'); }
+    finally { setBusy(false); }
   };
   const download = async () => {
     setBusy(true);
@@ -207,40 +180,34 @@ export default function PhotoCardGenerator({ article, onClose }) {
         </div>
         <div className="grid lg:grid-cols-[minmax(0,360px)_1fr] gap-5 items-start">
           <div className="mx-auto w-full max-w-[360px]">
-            <div ref={cardRef} onPointerMove={moveElement} onPointerUp={() => setDrag('')} onPointerCancel={() => setDrag('')}
+            <div
               style={{ width: '360px', height: previewHeight + 'px', maxWidth: '100%', overflow: 'hidden', position: 'relative', boxSizing: 'border-box', background: bg ? 'center / cover no-repeat url("' + bg + '")' : 'linear-gradient(145deg,#07152b,#172b4d 55%,#7c182a)', color: '#fff', fontFamily }}>
-              <div onPointerDown={(e) => { if (canCustomize) { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); setDrag('date'); } }} style={{ position: 'absolute', left: (config.dateX ?? 50) + '%', top: (config.dateY ?? 5) + '%', transform: 'translate(-50%,-50%)', fontSize: (Math.max(8, (Number(config.dateFontSize) || 18) * scale)) + 'px', fontWeight: 700, whiteSpace: 'nowrap', color: config.dateColor || '#ffffff', cursor: canCustomize ? 'move' : 'default' }}>{date}</div>
+              <div style={{ position: 'absolute', left: (config.dateX ?? 50) + '%', top: (config.dateY ?? 5) + '%', transform: 'translate(-50%,-50%)', fontSize: (Math.max(8, (Number(config.dateFontSize) || 18) * scale)) + 'px', fontWeight: 700, whiteSpace: 'nowrap', color: config.dateColor || '#ffffff', cursor: 'default' }}>{date}</div>
               <img src={image} crossOrigin="anonymous" alt="" style={{ position: 'absolute', left: '4%', top: '12%', width: '92%', height: '48%', objectFit: 'cover', border: (Math.max(1, 5 * scale)) + 'px solid #e11d48', borderRadius: (12 * scale) + 'px', boxSizing: 'border-box' }} />
-              <div onPointerDown={(e) => { if (canCustomize) { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); setDrag('logo'); } }} style={{ position: 'absolute', left: (config.logoX ?? 82) + '%', top: (config.logoY ?? 13) + '%', transform: 'translate(-50%,-50%)', width: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', height: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible', cursor: canCustomize ? 'move' : 'default' }}>
+              <div style={{ position: 'absolute', left: (config.logoX ?? 82) + '%', top: (config.logoY ?? 13) + '%', transform: 'translate(-50%,-50%)', width: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', height: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible', cursor: canCustomize ? 'move' : 'default' }}>
                 <img src={logo} crossOrigin="anonymous" alt="Khela TV" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
               </div>
               <div style={{ position: 'absolute', left: '5%', right: '5%', top: '68%', bottom: '13%', overflow: 'hidden', padding: '0 3px', textAlign: 'center', fontSize: (fontSize * scale) + 'px', fontWeight: bold ? 800 : 500, lineHeight: 1.3, color: headlineColor }}>
-                <div ref={headlineRef} contentEditable={canCustomize} suppressContentEditableWarning onMouseUp={saveSelection} onKeyUp={saveSelection} style={{ outline: 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{article.title}</div>
+                <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{headline}</div>
               </div>
             </div>
             <p className="meta text-center mt-2">প্রিভিউ · {width} × {height} px</p>
           </div>
           <div className="space-y-4 min-w-0">
-            {canCustomize ? <div className="space-y-3">
-              <div><label className="label">ডিজাইন কাস্টমাইজেশন</label><p className="meta">তারিখ ও লোগো প্রিভিউয়ের ওপর টেনে সরাতে পারবেন। Save করলে সবার জন্য একই টেমপ্লেট হবে।</p></div>
+            <div className="space-y-3">
               <div className="grid sm:grid-cols-2 gap-3">
-                <label className="text-sm font-semibold">ব্যাকগ্রাউন্ড ছবি<input className="block mt-1 w-full text-xs" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => upload('backgroundUrl', e.target.files?.[0])} /></label>
-                <label className="text-sm font-semibold">লোগো<input className="block mt-1 w-full text-xs" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => upload('logoUrl', e.target.files?.[0])} /></label>
-                <label className="text-sm font-semibold">কাস্টম ফন্ট (.TTF)<input className="block mt-1 w-full text-xs" type="file" accept=".ttf,font/ttf" disabled={busy} onChange={(e) => upload('fontUrl', e.target.files?.[0])} /></label>
                 <label className="text-sm font-semibold">হেডলাইন ফন্ট সাইজ<input className="input mt-1" type="number" min="16" max="180" value={fontSize} onChange={(e) => setFontSize(Math.max(16, Math.min(180, Number(e.target.value) || 58)))} /></label>
-                <label className="text-sm font-semibold">লোগোর সাইজ<input className="input mt-1" type="number" min="40" max="400" value={config.logoSize || 100} onChange={(e) => setConfig((v) => ({ ...v, logoSize: Number(e.target.value) }))} /></label>
-                <label className="text-sm font-semibold">তারিখের ফন্ট সাইজ<input className="input mt-1" type="number" min="10" max="100" value={config.dateFontSize || 18} onChange={(e) => setConfig((v) => ({ ...v, dateFontSize: Number(e.target.value) }))} /></label>
+                <label className="text-sm font-semibold">হেডলাইন রং<input className="input mt-1 h-10" type="color" value={headlineColor} onChange={(e) => setHeadlineColor(e.target.value)} /></label>
               </div>
-              <div className="flex flex-wrap gap-2 items-center">
-                <button type="button" className={bold ? 'btn-primary !p-2' : 'btn-ghost !p-2'} onClick={() => setBold((v) => !v)} title="Bold"><i className="fa-solid fa-bold" /></button>
-                <label className="btn-ghost !p-2 cursor-pointer">হেডলাইন রং <input className="w-6 h-6 ml-1 align-middle" type="color" value={headlineColor} onChange={(e) => { setHeadlineColor(e.target.value); format('foreColor', e.target.value); }} /></label>
-                <label className="btn-ghost !p-2 cursor-pointer">তারিখের রং <input className="w-6 h-6 ml-1 align-middle" type="color" value={config.dateColor || '#ffffff'} onChange={(e) => setConfig((v) => ({ ...v, dateColor: e.target.value }))} /></label>
-              </div>
-              <button className="btn-primary" disabled={busy} onClick={saveStyle}><i className="fa-regular fa-floppy-disk" /> {busy ? 'অপেক্ষা করুন…' : 'ডিজাইন সেভ করুন'}</button>
-            </div> : <p className="meta">এটি Khela TV-এর নির্ধারিত ফটোকার্ড টেমপ্লেট। শুধু অ্যাডমিন ও সুপার অ্যাডমিন ডিজাইন পরিবর্তন করতে পারবেন।</p>}
+              <button type="button" className={bold ? 'btn-primary !p-2' : 'btn-ghost !p-2'} onClick={() => setBold((v) => !v)}><i className="fa-solid fa-bold" /> Bold</button>
+              <label className="block text-sm font-semibold">হেডলাইন {canEditHeadline ? 'সম্পাদনা করুন (Enter দিয়ে নতুন লাইন)' : '(শুধু Admin/Super Admin সম্পাদনা করতে পারবেন)'}
+                <textarea className="input mt-1" rows={4} value={headline} readOnly={!canEditHeadline} onChange={(e) => setHeadline(e.target.value)} placeholder="এখানে ফটোকার্ডের হেডলাইন লিখুন…" />
+              </label>
+            </div>
             <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-200 dark:border-night-line">
               <button className="btn-primary" disabled={busy} onClick={download}><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'ডাউনলোড'}</button>
               <button className="btn bg-[#1877F2] text-white" disabled={busy} onClick={share}><i className="fa-solid fa-share-nodes" /> শেয়ার</button>
+              <button className="btn-ghost" disabled={busy} onClick={copyImage}><i className="fa-regular fa-copy" /> ছবি কপি</button>
             </div>
           </div>
         </div>
