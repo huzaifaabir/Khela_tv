@@ -39,10 +39,12 @@ async function buildIssue(date, userId) {
   }));
 
   const pages = [];
+  const totalWeight = articles.reduce((sum, item) => sum + Math.min(4, item.weight), 0);
+  const pageCapacity = Math.max(8, Math.ceil(totalWeight / 6));
   let current = [], weight = 0;
   for (const item of articles) {
     const itemWeight = Math.min(4, item.weight);
-    if (current.length && weight + itemWeight > 8 && pages.length < 5) {
+    if (current.length && weight + itemWeight > pageCapacity && pages.length < 5) {
       pages.push({ pageNumber: pages.length + 1, articles: current });
       current = []; weight = 0;
     }
