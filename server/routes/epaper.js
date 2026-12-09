@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import mongoose from 'mongoose';
 import News from '../models/News.js';
 import Epaper from '../models/Epaper.js';
 import { auth, adminOnly } from '../middleware/auth.js';
@@ -9,17 +8,17 @@ const adminRouter = Router();
 const TZ = 'Asia/Dhaka';
 const dateInDhaka = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 const bounds = (date) => {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const start = new Date(date + 'T00:00:00+06:00');
   if (Number.isNaN(start.getTime())) return null;
   return { $gte: start, $lt: new Date(start.getTime() + 86400000) };
 };
 const plainText = (html = '') => String(html)
-  .replace(/<\\/(p|div|h[1-6]|li|br)>/gi, ' ')
+  .replace(/<\/(p|div|h[1-6]|li|br)>/gi, ' ')
   .replace(/<[^>]*>/g, ' ')
   .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '"')
   .replace(/&#39;/g, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
-  .replace(/\\s+/g, ' ').trim();
+  .replace(/\s+/g, ' ').trim();
 
 async function buildIssue(date, userId) {
   const range = bounds(date);
