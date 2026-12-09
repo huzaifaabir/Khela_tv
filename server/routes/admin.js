@@ -79,6 +79,7 @@ r.post('/upload', uploadLimiter, upload.single('file'), async (req, res) => {
   const id = crypto.randomBytes(10).toString('hex');
   const ext = path.extname(f.originalname || '').toLowerCase();
   if (ext === '.ttf') {
+    if (!isSuper(req.user)) return bad(res, 'কাস্টম ফন্ট আপলোডের অনুমতি শুধু সুপারঅ্যাডমিনের আছে', 403);
     if (f.size > 5 * 1024 * 1024) return bad(res, 'ফন্ট ফাইল ৫MB এর বেশি হতে পারবে না');
     const signature = f.buffer.subarray(0, 4);
     const validTtf = signature.equals(Buffer.from([0x00, 0x01, 0x00, 0x00])) || signature.toString('ascii') === 'true';
@@ -398,6 +399,7 @@ const clean = {
 };
 r.get('/settings', adminOnly, async (_q, res) => res.json(await getSettings()));
 r.put('/settings/:key', adminOnly, async (req, res) => {
+  if (req.params.key === 'photocard' && !isSuper(req.user)) return bad(res, 'ফটোকার্ড টেমপ্লেট পরিবর্তনের অনুমতি শুধু সুপারঅ্যাডমিনের আছে', 403);
   const fn = clean[req.params.key];
   if (!fn) return bad(res, 'অবৈধ সেটিংস', 404);
   const value = fn(req.body.value ?? {});
