@@ -258,6 +258,23 @@ r.put('/news/:id', async (req, res) => {
   log(req.user, 'খবর সম্পাদনা', n.title);
   res.json(n);
 });
+r.put('/news/:id/photocard', adminOnly, async (req, res) => {
+  const n = await News.findById(oid(req.params.id));
+  if (!n) return bad(res, 'নিউজটি পাওয়া যায়নি', 404);
+  const headline = plain(req.body.headline, 300);
+  const fontSize = Number(req.body.fontSize);
+  if (!headline) return bad(res, 'ফটোকার্ডের হেডলাইন আবশ্যক');
+  if (!Number.isFinite(fontSize) || fontSize < 16 || fontSize > 180) return bad(res, 'ফন্ট সাইজ ১৬ থেকে ১৮০ px-এর মধ্যে হতে হবে');
+  n.photoCard = {
+    headline,
+    fontSize: Math.round(fontSize),
+    bold: req.body.bold !== false,
+    updatedAt: new Date(),
+  };
+  await n.save();
+  log(req.user, 'ফটোকার্ড সংরক্ষণ', n.title);
+  res.set('Cache-Control', 'no-store').json({ photoCard: n.photoCard });
+});
 r.patch('/news/:id/status', adminOnly, async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
   if (!n) return bad(res, 'পাওয়া যায়নি', 404);
