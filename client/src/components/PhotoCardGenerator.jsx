@@ -4,7 +4,6 @@ import api, { asset, errMsg } from '../services/api.js';
 import { useToast } from './Toast.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
-const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
 
 function loadImage(src) {
@@ -69,7 +68,7 @@ async function renderPng({ width, height, config, image, logo, date, headline, f
   ctx.font = (bold ? '800 ' : '500 ') + size + 'px ' + (config.fontUrl ? 'KhelaCardCustom, ' : '') + '"Noto Serif Bengali", sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const lines = wrapText(ctx, text, width * .88);
-  const lineHeight = size * 1.3, maxLines = Math.max(1, Math.floor((height * .19) / lineHeight));
+  const lineHeight = size * 1.3, maxLines = Math.max(1, Math.floor((height * .28) / lineHeight));
   const visible = lines.slice(0, maxLines), startY = height * .775 - ((visible.length - 1) * lineHeight) / 2;
   visible.forEach((line, i) => ctx.fillText(line, width / 2, startY + i * lineHeight, width * .9));
   return await new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PNG তৈরি করা যায়নি।')), 'image/png'));
@@ -165,7 +164,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
     finally { setBusy(false); }
   };
 
-  if (!config) return createPortal(<div className="fixed inset-0 z-[10000] bg-black/70 flex items-center justify-center p-4" onClick={onClose}><div className="card p-6">ফটোকার্ড লোড হচ্ছে…</div></div>, document.body);
+  if (!config) return createPortal(<div className="fixed inset-0 z-[10000] bg-black/70 flex items-center justify-center p-4" onClick={onClose}><div className="card p-6"><img src="/logo.png" className="w-14 h-14 mx-auto animate-pulse" alt="Khela TV" /><div className="w-14 h-14 -mt-14 mx-auto rounded-full border-2 border-brand border-t-transparent animate-spin" /></div></div>, document.body);
   if (!image) return createPortal(<div className="fixed inset-0 z-[10000] bg-black/70 flex items-center justify-center p-4" onClick={onClose}><div className="card p-6">এই নিউজে ছবি নেই, তাই ফটোকার্ড তৈরি করা যাবে না। <button className="btn-ghost ml-2" onClick={onClose}>বন্ধ</button></div></div>, document.body);
   const width = Number(config.width) || 1080, height = Number(config.height) || 1080;
   const previewHeight = 360 * height / width, scale = 360 / width;
@@ -184,10 +183,10 @@ export default function PhotoCardGenerator({ article, onClose }) {
               style={{ width: '360px', height: previewHeight + 'px', maxWidth: '100%', overflow: 'hidden', position: 'relative', boxSizing: 'border-box', background: bg ? 'center / cover no-repeat url("' + bg + '")' : 'linear-gradient(145deg,#07152b,#172b4d 55%,#7c182a)', color: '#fff', fontFamily }}>
               <div style={{ position: 'absolute', left: (config.dateX ?? 50) + '%', top: (config.dateY ?? 5) + '%', transform: 'translate(-50%,-50%)', fontSize: (Math.max(8, (Number(config.dateFontSize) || 18) * scale)) + 'px', fontWeight: 700, whiteSpace: 'nowrap', color: config.dateColor || '#ffffff', cursor: 'default' }}>{date}</div>
               <img src={image} crossOrigin="anonymous" alt="" style={{ position: 'absolute', left: '4%', top: '12%', width: '92%', height: '48%', objectFit: 'cover', border: (Math.max(1, 5 * scale)) + 'px solid #e11d48', borderRadius: (12 * scale) + 'px', boxSizing: 'border-box' }} />
-              <div style={{ position: 'absolute', left: (config.logoX ?? 82) + '%', top: (config.logoY ?? 13) + '%', transform: 'translate(-50%,-50%)', width: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', height: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible', cursor: canCustomize ? 'move' : 'default' }}>
+              <div style={{ position: 'absolute', left: (config.logoX ?? 82) + '%', top: (config.logoY ?? 13) + '%', transform: 'translate(-50%,-50%)', width: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', height: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible', cursor: 'default' }}>
                 <img src={logo} crossOrigin="anonymous" alt="Khela TV" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
               </div>
-              <div style={{ position: 'absolute', left: '5%', right: '5%', top: '68%', bottom: '13%', overflow: 'hidden', padding: '0 3px', textAlign: 'center', fontSize: (fontSize * scale) + 'px', fontWeight: bold ? 800 : 500, lineHeight: 1.3, color: headlineColor }}>
+              <div style={{ position: 'absolute', left: '5%', right: '5%', top: '64%', bottom: '8%', overflow: 'hidden', padding: '0 3px', textAlign: 'center', fontSize: (fontSize * scale) + 'px', fontWeight: bold ? 800 : 500, lineHeight: 1.3, color: headlineColor }}>
                 <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{headline}</div>
               </div>
             </div>
