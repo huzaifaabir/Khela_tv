@@ -72,8 +72,8 @@ function sanitizeExportClone(clone) {
         }
         return;
       }
-      if (/url\\s*\\(/i.test(value)) {
-        const safeValue = value.replace(/url\\(\\s*(['"]?)(?!data:|#)[^)]+\\)/gi, 'none');
+      if (/url\s*\(/i.test(value)) {
+        const safeValue = value.replace(/url\(\s*(['"]?)(?!data:|#)[^)]+\)/gi, 'none');
         node.setAttribute(attribute.name, safeValue);
       }
     });
