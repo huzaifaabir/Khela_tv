@@ -148,7 +148,7 @@ function normalizeEpaperContent(html = '') {
   let firstTextNode;
   while ((firstTextNode = walker.nextNode())) {
     if (!firstTextNode.textContent.trim()) continue;
-    firstTextNode.textContent = firstTextNode.textContent.replace(/^(\\s*)ি/, '$1');
+    firstTextNode.textContent = firstTextNode.textContent.replace(/^(\s*)ি/, '$1');
     break;
   }
 
