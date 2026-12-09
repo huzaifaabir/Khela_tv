@@ -2,8 +2,11 @@
 .epaper-generator{max-width:1040px}
 .epaper-generator .epaper-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 auto 14px;max-width:600px}
 .epaper-generator .epaper-notice{max-width:600px;margin:0 auto 12px;padding:8px 12px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:4px;font-size:13px}
-.epaper-generator .epaper-preview-wrap{width:100%;overflow:hidden;display:flex;justify-content:center;align-items:flex-start}
-.epaper-generator .epaper-preview-stage{position:relative;width:100%;max-width:600px;overflow:visible}
+.epaper-generator .epaper-preview-wrap{width:100%;display:flex;justify-content:center;align-items:flex-start;overflow:visible}
+.epaper-generator .epaper-source{position:absolute;left:-100000px;top:0;width:600px;visibility:hidden;pointer-events:none}
+.epaper-generator .epaper-rendered-image{display:block;width:100%;max-width:600px;height:auto;background:#fff;border:1px solid #66717b;box-shadow:0 5px 24px rgba(15,23,42,.12);cursor:default;user-select:auto;-webkit-user-drag:auto}
+.epaper-generator .epaper-loading,.epaper-generator .epaper-error{width:100%;max-width:600px;padding:20px;text-align:center;color:#475569}
+.epaper-generator .epaper-error{color:#b91c1c}
 .epaper-generator .epaper-sheet{box-sizing:border-box;position:absolute;top:0;left:50%;width:600px;min-height:300px;margin-left:-300px;padding:22px 28px 26px;background:#fff;color:#151515;border:2px solid #66717b;border-radius:2px;box-shadow:0 5px 24px rgba(15,23,42,.12);font-family:"Noto Serif Bengali","Kalpurush",serif;transform-origin:top center;overflow:visible}
 .epaper-generator .epaper-masthead{display:flex;justify-content:center;align-items:center;min-height:92px;padding:0 4px 12px}
 .epaper-generator .epaper-logo{display:block;width:150px;height:76px;object-fit:contain;object-position:center}
@@ -23,4 +26,4 @@
 .epaper-generator .epaper-body .newspaper-body h2,.epaper-generator .epaper-body .newspaper-body h3,.epaper-generator .epaper-body .newspaper-body h4{font-family:"Noto Serif Bengali","Kalpurush",serif!important;line-height:1.2!important;margin:0!important;padding:0!important}
 @media(max-width:700px){.epaper-generator .epaper-toolbar{align-items:stretch}.epaper-generator .epaper-toolbar>div{justify-content:flex-end}.epaper-generator .epaper-notice{font-size:12px}}
 @media(max-width:520px){.epaper-generator .epaper-sheet{padding:16px 18px 20px}.epaper-generator .epaper-masthead{min-height:76px;padding-bottom:10px}.epaper-generator .epaper-logo{width:120px;height:64px}.epaper-generator .epaper-body .newspaper-body{font-size:16px!important}}
-@media print{.epaper-generator .epaper-toolbar,.epaper-generator .epaper-notice{display:none!important}.epaper-generator .epaper-preview-wrap{overflow:visible!important}.epaper-generator .epaper-sheet{position:static!important;transform:none!important;margin:0!important;box-shadow:none!important}}
+@media print{.epaper-generator .epaper-toolbar{display:none!important}.epaper-generator .epaper-rendered-image{border:0;box-shadow:none}}

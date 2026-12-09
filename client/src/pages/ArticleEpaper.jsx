@@ -195,6 +195,7 @@ async function renderClippingCanvas(node) {
   clone.style.margin = '0';
   clone.style.transform = 'none';
   clone.style.position = 'relative';
+  clone.style.visibility = 'visible';
   clone.style.top = '0';
   clone.style.left = '0';
   clone.style.boxShadow = 'none';
@@ -281,19 +282,16 @@ export default function ArticleEpaper() {
   const { slug } = useParams();
   const { settings } = useSite();
   const sheetRef = useRef(null);
-  const stageRef = useRef(null);
   const [article, setArticle] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
-  const exportCanvasRef = useRef(null);
-  const [scale, setScale] = useState(1);
-  const [sheetHeight, setSheetHeight] = useState(0);
+  const [imageData, setImageData] = useState('');
+  const [imageLoading, setImageLoading] = useState(true);
 
   const fetchArticle = useCallback(async () => {
     setError('');
-    exportCanvasRef.current = null;
+    setImageData('');
+    setImageLoading(true);
     try {
       const response = await api.get(`/news/${encodeURIComponent(slug)}`);
       setArticle(response.data.article);
@@ -309,81 +307,25 @@ export default function ArticleEpaper() {
   useEffect(() => { fetchArticle(); }, [fetchArticle]);
 
   useEffect(() => {
-    const stage = stageRef.current;
-    const sheet = sheetRef.current;
-    if (!stage || !sheet) return undefined;
-    const update = () => {
-      const width = stage.clientWidth || EXPORT_WIDTH;
-      setScale(Math.min(1, width / EXPORT_WIDTH));
-      setSheetHeight(getClippingHeight(sheet));
+    if (!article) return undefined;
+    let cancelled = false;
+    setImageLoading(true);
+    setImageData('');
+    const createPreview = async () => {
+      try {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const canvas = await renderClippingCanvas(sheetRef.current);
+        const dataUrl = canvas.toDataURL('image/png');
+        if (!cancelled) setImageData(dataUrl);
+      } catch (e) {
+        if (!cancelled) setError(e.message || 'ই-পেপার ইমেজ তৈরি করা যায়নি।');
+      } finally {
+        if (!cancelled) setImageLoading(false);
+      }
     };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(stage);
-    observer.observe(sheet);
-    return () => observer.disconnect();
+    createPreview();
+    return () => { cancelled = true; };
   }, [article]);
-
-  const makeJpg = useCallback(async () => {
-    setBusy(true);
-    setNotice('');
-    try {
-      const canvas = await renderClippingCanvas(sheetRef.current);
-      exportCanvasRef.current = canvas;
-      const blob = await canvasToBlob(canvas, 'image/jpeg', 0.94);
-      downloadBlob(blob, `khela-tv-epaper-${article?.slug || 'news'}.jpg`);
-      setNotice('উচ্চ রেজল্যুশনের JPG তৈরি ও ডাউনলোড হয়েছে।');
-      return blob;
-    } catch (e) {
-      setNotice(e.message || 'JPG তৈরি করা যায়নি।');
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  }, [article?.slug]);
-
-  const regenerate = async () => {
-    setBusy(true);
-    setNotice('');
-    const latest = await fetchArticle();
-    if (!latest) { setBusy(false); return; }
-    try {
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const canvas = await renderClippingCanvas(sheetRef.current);
-      exportCanvasRef.current = canvas;
-      const blob = await canvasToBlob(canvas, 'image/jpeg', 0.94);
-      downloadBlob(blob, `khela-tv-epaper-${latest.slug || 'news'}.jpg`);
-      setNotice('সর্বশেষ সংবাদ দিয়ে নতুন JPG তৈরি হয়েছে।');
-    } catch (e) {
-      setNotice(e.message || 'নতুন JPG তৈরি করা যায়নি।');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const copyImage = async () => {
-    setBusy(true);
-    setNotice('');
-    try {
-      let canvas = exportCanvasRef.current;
-      if (!canvas) {
-        canvas = await renderClippingCanvas(sheetRef.current);
-        exportCanvasRef.current = canvas;
-      }
-      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
-        setNotice('এই ব্রাউজারে সরাসরি ছবি কপি সমর্থিত নয়। JPG ডাউনলোড করে ব্যবহার করুন।');
-        return;
-      }
-      // Chromium clipboard support is most consistent with image/png.
-      const blob = await canvasToBlob(canvas, 'image/png');
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      setNotice('ছবিটি ক্লিপবোর্ডে কপি হয়েছে।');
-    } catch (e) {
-      setNotice(e.message || 'ছবি কপি করা যায়নি।');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   if (notFound) return <NotFound />;
   if (error && !article) return <p className="py-20 text-center text-red-600">{error}</p>;
@@ -401,16 +343,13 @@ export default function ArticleEpaper() {
     <main className="epaper-generator mx-auto my-5 px-3 sm:px-5">
       <div className="epaper-toolbar no-print">
         <Link to={`/news/${encodeURIComponent(article.slug)}`} className="btn-ghost"><i className="fa-solid fa-arrow-left" /> সংবাদে ফিরে যান</Link>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={makeJpg} disabled={busy} className="btn-primary"><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'JPG ডাউনলোড'}</button>
-          <button type="button" onClick={copyImage} disabled={busy} className="btn-ghost"><i className="fa-regular fa-copy" /> ছবি কপি</button>
-          <button type="button" onClick={regenerate} disabled={busy} className="btn-ghost"><i className="fa-solid fa-rotate" /> রিজেনারেট</button>
-        </div>
       </div>
-      {notice && <p className="epaper-notice no-print" role="status">{notice}</p>}
-      <section className="epaper-preview-wrap" aria-label="সংবাদপত্রের ক্লিপিং প্রিভিউ">
-        <div className="epaper-preview-stage" ref={stageRef} style={{ height: sheetHeight ? `${sheetHeight * scale}px` : 'auto' }}>
-          <article className="epaper-sheet" ref={sheetRef} style={{ transform: `scale(${scale})` }}>
+      <section className="epaper-preview-wrap" aria-label="সংবাদপত্রের ই-পেপার ছবি">
+        {imageLoading && <p className="epaper-loading">ই-পেপার ইমেজ তৈরি হচ্ছে…</p>}
+        {error && !imageLoading && !imageData && <p className="epaper-error" role="alert">{error}</p>}
+        {imageData && <img className="epaper-rendered-image" src={imageData} alt={`${article.title} — খেলা টিভি ই-পেপার`} />}
+        <div className="epaper-source" aria-hidden="true">
+          <article className="epaper-sheet" ref={sheetRef}>
             <header className="epaper-masthead">
               <img src={publicationLogo} alt="খেলা টিভি লোগো" className="epaper-logo" crossOrigin="anonymous" />
             </header>
