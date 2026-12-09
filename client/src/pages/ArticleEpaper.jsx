@@ -92,7 +92,7 @@ async function loadFontCss() {
 }
 
 function normalizeEpaperContent(html = '') {
-  const parsed = new DOMParser().parseFromString(\`<div>\${html}</div>\`, 'text/html');
+  const parsed = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
   const body = parsed.body.firstElementChild;
   if (!body) return '';
 
