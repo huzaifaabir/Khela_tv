@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useSite } from '../contexts/SiteContext.jsx';
 import { useTheme } from '../contexts/ThemeContext.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
@@ -19,14 +18,14 @@ function SearchBox({ onClose }) {
   }, [q]);
   const go = (e) => { e.preventDefault(); if (q.trim()) { nav(`/search?q=${encodeURIComponent(q.trim())}`); onClose(); } };
   return (
-    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="border-t border-slate-200 dark:border-night-line bg-white dark:bg-night-card">
+    <div className="border-t border-slate-200 dark:border-night-line bg-white dark:bg-night-card">
       <form onSubmit={go} className="max-w-3xl mx-auto p-3 flex gap-2">
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} className="input" placeholder="শিরোনাম, কীওয়ার্ড, ক্যাটাগরি বা লেখক দিয়ে খুঁজুন…" />
         <button className="btn-primary"><i className="fa-solid fa-magnifying-glass" /></button>
         <button type="button" onClick={onClose} className="btn-ghost"><i className="fa-solid fa-xmark" /></button>
       </form>
       {sugg.length > 0 && <ul className="max-w-3xl mx-auto px-3 pb-3">{sugg.map((s) => <li key={s._id}><Link onClick={onClose} to={newsPath(s.slug)} className="block py-1.5 hover:text-brand text-sm">{s.title}</Link></li>)}</ul>}
-    </motion.div>
+    </div>
   );
 }
 
@@ -82,10 +81,10 @@ export default function Header() {
           {rest.length > 0 && (
             <div className="relative">
               <button onClick={() => setMore(!more)} className="px-3 py-2 hover:text-brand" aria-label="আরও"><i className="fa-solid fa-bars" /></button>
-              <AnimatePresence>{more && (
-                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute right-0 top-full card py-2 min-w-[200px] z-50">
+              {more && (
+                <div className="absolute right-0 top-full card py-2 min-w-[200px] z-50">
                   {rest.map((c) => <Link key={c._id} onClick={() => setMore(false)} to={catPath(c.slug)} className="block px-4 py-2 text-sm hover:text-brand hover:bg-brand-light dark:hover:bg-night-line">{c.name}</Link>)}
-                </motion.div>)}</AnimatePresence>
+                </div>)}
             </div>
           )}
         </nav>
@@ -96,18 +95,13 @@ export default function Header() {
           <button onClick={() => setMobile(true)} className="lg:hidden w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="মেনু"><i className="fa-solid fa-bars" /></button>
         </div>
       </div>
-      <AnimatePresence>{search && <SearchBox onClose={() => setSearch(false)} />}</AnimatePresence>
+      {search && <SearchBox onClose={() => setSearch(false)} />}
       
     </header>
-      {typeof document !== 'undefined' && createPortal(<AnimatePresence>
-        {mobile && (
+      {typeof document !== 'undefined' && createPortal({mobile && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeMobile} className="fixed inset-0 z-[100] bg-black/50" />
-            <motion.aside
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'tween', duration: 0.25 }}
+            <div onClick={closeMobile} className="fixed inset-0 z-[100] bg-black/50" />
+            <aside
               className="fixed inset-y-0 right-0 z-[101] flex h-[100dvh] max-h-[100dvh] w-[min(88vw,360px)] flex-col bg-white p-4 text-slate-800 shadow-2xl dark:bg-night-card dark:text-slate-100"
               role="dialog"
               aria-modal="true"
@@ -132,10 +126,9 @@ export default function Header() {
                   </div>
                 ))}
               </nav>
-            </motion.aside>
+            </aside>
           </>
-        )}
-      </AnimatePresence>, document.body)}
+        )}, document.body)}
     </>
   );
 }
