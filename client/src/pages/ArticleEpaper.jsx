@@ -169,8 +169,8 @@ async function renderClippingPng(node) {
   if (!height) throw new Error('নিউজ ক্লিপিংয়ের উচ্চতা নির্ধারণ করা যায়নি।');
 
   const clone = node.cloneNode(true);
-  sanitizeExportClone(clone);
   copyComputedStyles(node, clone);
+  sanitizeExportClone(clone);
   compactNewspaperParagraphs(clone);
   clone.style.width = `${EXPORT_WIDTH}px`;
   clone.style.minWidth = `${EXPORT_WIDTH}px`;
