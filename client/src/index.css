@@ -1,3 +1,4 @@
+@import url('https://fonts.maateen.me/kalpurush/font.css');
 @tailwind base; @tailwind components; @tailwind utilities;
 
 html { font-family: "Noto Serif Bengali", serif; scroll-behavior: smooth; }
@@ -66,8 +67,6 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 .card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,23,42,.09)}
 button,a{-webkit-tap-highlight-color:transparent}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
-@import url('https://fonts.maateen.me/kalpurush/font.css');
 
 /* Single-story newspaper / e-paper view */
 .epaper-shell{max-width:980px}
