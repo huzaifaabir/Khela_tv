@@ -311,7 +311,7 @@ export default function ArticleEpaper() {
               <span>{published}</span>
             </div>
             <div className="epaper-body ql-snow">
-              <div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: article.content || '' }} />
+              <div className="ql-editor article-body newspaper-body" dangerouslySetInnerHTML={{ __html: article.content || '' }} />
             </div>
           </article>
         </div>
