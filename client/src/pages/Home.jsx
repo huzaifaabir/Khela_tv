@@ -19,14 +19,15 @@ export default function Home() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
   useEffect(() => {
-    let active = true;
-    api.get('/news/home').then((r) => {
-      if (!active) return;
+    const controller = new AbortController();
+    api.get('/news/home', { signal: controller.signal }).then((r) => {
       setD(r.data);
       setLatest(r.data.latest || []);
       setMore((r.data.latest || []).length === 12);
-    }).catch(() => { if (active) setErr(true); });
-    return () => { active = false; };
+    }).catch((e) => {
+      if (e.code !== 'ERR_CANCELED') setErr(true);
+    });
+    return () => controller.abort();
   }, []);
   const loadMore = async () => {
     if (loadingMore || !more) return;
