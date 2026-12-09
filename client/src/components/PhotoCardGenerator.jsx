@@ -99,7 +99,6 @@ export default function PhotoCardGenerator({ article, onClose }) {
   const [headline, setHeadline] = useState(article.title);
   const [config, setConfig] = useState(null);
   const [fontSize, setFontSize] = useState(58), [bold, setBold] = useState(true);
-  const [headlineColor, setHeadlineColor] = useState('#ffffff');
   const [busy, setBusy] = useState(false);
   const [previewBlob, setPreviewBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -119,7 +118,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
     api.get('/settings').then(({ data }) => {
       const c = data.photoCard || {};
       setConfig(c); setFontSize(Number(c.headlineFontSize) || 58);
-      setBold(c.headlineBold !== false); setHeadlineColor(c.headlineColor || '#ffffff');
+      setBold(c.headlineBold !== false);
     }).catch((e) => toast.error(errMsg(e)));
   }, []);
   useEffect(() => {
@@ -135,7 +134,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
     return renderPng({
       width: Number(config.width) || 1080, height: Number(config.height) || 1080,
       config, image, logo, date, headline,
-      fontSize, bold, color: headlineColor,
+      fontSize, bold, color: config.headlineColor || '#ffffff',
     });
   };
   // The preview itself is rendered from this PNG. Copy, download and share reuse
@@ -161,7 +160,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [config, image, logo, date, headline, fontSize, bold, headlineColor]);
+  }, [config, image, logo, date, headline, fontSize, bold]);
   const copyImage = async () => {
     setBusy(true);
     try {
@@ -223,7 +222,6 @@ export default function PhotoCardGenerator({ article, onClose }) {
             <div className="space-y-3">
               <div className="grid sm:grid-cols-2 gap-3">
                 <label className="text-sm font-semibold">হেডলাইন ফন্ট সাইজ<input className="input mt-1" type="number" min="16" max="180" value={fontSize} onChange={(e) => setFontSize(Math.max(16, Math.min(180, Number(e.target.value) || 58)))} /></label>
-                <label className="text-sm font-semibold">হেডলাইন রং<input className="input mt-1 h-10" type="color" value={headlineColor} onChange={(e) => setHeadlineColor(e.target.value)} /></label>
               </div>
               <button type="button" className={bold ? 'btn-primary !p-2' : 'btn-ghost !p-2'} onClick={() => setBold((v) => !v)}><i className="fa-solid fa-bold" /> Bold</button>
               <label className="block text-sm font-semibold">হেডলাইন {canEditHeadline ? 'সম্পাদনা করুন (Enter দিয়ে নতুন লাইন)' : '(শুধু Admin/Super Admin সম্পাদনা করতে পারবেন)'}
