@@ -71,7 +71,6 @@ export default function Header() {
         <Link to="/" className="shrink-0 flex items-center gap-2"><img src={logo} alt="Khela.tv" className="h-11 w-11 object-contain" /><span className="hidden sm:block font-extrabold text-xl text-brand">Khela.tv</span></Link>
         <nav className="hidden lg:flex items-center flex-1 justify-center">
           <NavLink to="/category/latest" className={link}>সর্বশেষ</NavLink>
-          <NavLink to="/epaper" className={link}>ই-পেপার</NavLink>
           {main.map((c) => c.subcategories.length ? (
             <div key={c._id} className="relative group">
               <NavLink to={catPath(c.slug)} className={link}>{c.name} <i className="fa-solid fa-chevron-down text-[10px]" /></NavLink>
@@ -122,7 +121,6 @@ export default function Header() {
               </div>
               <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="মোবাইল নেভিগেশন">
                 <Link to="/category/latest" onClick={closeMobile} className="block border-b border-slate-100 py-3 font-semibold dark:border-night-line">সর্বশেষ</Link>
-                <Link to="/epaper" onClick={closeMobile} className="block border-b border-slate-100 py-3 font-semibold dark:border-night-line">ই-পেপার</Link>
                 {canAccessAdmin && <Link to="/admin" onClick={closeMobile} className="flex items-center gap-2 border-b border-slate-100 py-3 font-semibold text-brand dark:border-night-line"><i className="fa-solid fa-gauge-high" /> ড্যাশবোর্ড</Link>}
                 {categories.map((c) => (
                   <div key={c._id} className="border-b border-slate-100 dark:border-night-line">
