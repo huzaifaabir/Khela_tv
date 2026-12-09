@@ -17,7 +17,7 @@ export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const items = ITEMS.filter((i) => !i[3] || (i[3] === 'super' ? isSuper : isAdmin));
-  const visibleItems = isCorrespondent ? items.filter((i) => ['/admin', '/admin/news/new', '/admin/news', '/admin/profile'].includes(i[0])) : items;
+  const visibleItems = isCorrespondent ? items.filter((i) => ['/admin', '/admin/news/new', '/admin/news'].includes(i[0])) : items;
   const out = async () => { await logout(); nav('/admin', { replace: true }); };
   const Side = (
     <div className="flex flex-col h-full">
