@@ -384,6 +384,8 @@ const clean = {
     headlineBold: v.headlineBold !== false,
     headlineColor: /^#[0-9a-f]{6}$/i.test(v.headlineColor || '') ? v.headlineColor : '#ffffff',
     dateColor: /^#[0-9a-f]{6}$/i.test(v.dateColor || '') ? v.dateColor : '#ffffff',
+    imageStrokeColor: /^#[0-9a-f]{6}$/i.test(v.imageStrokeColor || '') ? v.imageStrokeColor : '#e11d48',
+    imageStrokeSize: Math.min(40, Math.max(0, Number(v.imageStrokeSize ?? 5) || 0)),
   }),
 };
 r.get('/settings', adminOnly, async (_q, res) => res.json(await getSettings()));
