@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useSite } from '../contexts/SiteContext.jsx';
 import { useTheme } from '../contexts/ThemeContext.jsx';
@@ -30,6 +31,7 @@ function SearchBox({ onClose }) {
 }
 
 export default function Header() {
+  const location = useLocation();
   const { categories, settings } = useSite();
   const { theme, toggle } = useTheme();
   const { profile, loading: authLoading } = useAuth();
@@ -40,6 +42,25 @@ export default function Header() {
   const [openSub, setOpenSub] = useState(null);
   const main = categories.slice(0, 8), rest = categories.slice(8);
   const logo = settings?.site.logoUrl ? asset(settings.site.logoUrl) : '/logo.png';
+  useEffect(() => {
+    setMobile(false);
+    setOpenSub(null);
+    setMore(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobile) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event) => { if (event.key === 'Escape') setMobile(false); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobile]);
+
+  const closeMobile = () => setMobile(false);
   const link = ({ isActive }) => `px-3 py-2 text-[15px] font-semibold whitespace-nowrap rounded-md transition ${isActive ? 'text-brand' : 'hover:text-brand'}`;
 
   return (
@@ -75,10 +96,12 @@ export default function Header() {
         </div>
       </div>
       <AnimatePresence>{search && <SearchBox onClose={() => setSearch(false)} />}</AnimatePresence>
-      <AnimatePresence>
+      
+    </header>
+      {typeof document !== 'undefined' && createPortal(<AnimatePresence>
         {mobile && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobile(false)} className="fixed inset-0 z-[100] bg-black/50" />
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeMobile} className="fixed inset-0 z-[100] bg-black/50" />
             <motion.aside
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
@@ -91,27 +114,26 @@ export default function Header() {
             >
               <div className="mb-3 flex shrink-0 items-center justify-between border-b border-slate-200 pb-3 dark:border-night-line">
                 <span className="font-bold text-brand text-lg">মেনু</span>
-                <button type="button" onClick={() => setMobile(false)} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="মেনু বন্ধ করুন">
+                <button type="button" onClick={closeMobile} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-night-line" aria-label="মেনু বন্ধ করুন">
                   <i className="fa-solid fa-xmark text-xl" />
                 </button>
               </div>
               <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="মোবাইল নেভিগেশন">
-                <Link to="/category/latest" onClick={() => setMobile(false)} className="block border-b border-slate-100 py-3 font-semibold dark:border-night-line">সর্বশেষ</Link>
-                {canAccessAdmin && <Link to="/admin" onClick={() => setMobile(false)} className="flex items-center gap-2 border-b border-slate-100 py-3 font-semibold text-brand dark:border-night-line"><i className="fa-solid fa-gauge-high" /> ড্যাশবোর্ড</Link>}
+                <Link to="/category/latest" onClick={closeMobile} className="block border-b border-slate-100 py-3 font-semibold dark:border-night-line">সর্বশেষ</Link>
+                {canAccessAdmin && <Link to="/admin" onClick={closeMobile} className="flex items-center gap-2 border-b border-slate-100 py-3 font-semibold text-brand dark:border-night-line"><i className="fa-solid fa-gauge-high" /> ড্যাশবোর্ড</Link>}
                 {categories.map((c) => (
                   <div key={c._id} className="border-b border-slate-100 dark:border-night-line">
                     <div className="flex items-center justify-between">
-                      <Link to={catPath(c.slug)} onClick={() => setMobile(false)} className="flex-1 py-3 font-semibold">{c.name}</Link>
+                      <Link to={catPath(c.slug)} onClick={closeMobile} className="flex-1 py-3 font-semibold">{c.name}</Link>
                       {c.subcategories?.length > 0 && <button type="button" aria-label={`${c.name} উপবিভাগ`} aria-expanded={openSub === c._id} className="p-3" onClick={() => setOpenSub(openSub === c._id ? null : c._id)}><i className={`fa-solid fa-chevron-down text-xs transition ${openSub === c._id ? 'rotate-180' : ''}`} /></button>}
                     </div>
-                    {openSub === c._id && <div className="pb-2 pl-4">{c.subcategories.map((s) => <Link key={s._id} to={catPath(c.slug, s.slug)} onClick={() => setMobile(false)} className="block py-2 text-sm text-slate-600 dark:text-slate-300">{s.name}</Link>)}</div>}
+                    {openSub === c._id && <div className="pb-2 pl-4">{c.subcategories.map((s) => <Link key={s._id} to={catPath(c.slug, s.slug)} onClick={closeMobile} className="block py-2 text-sm text-slate-600 dark:text-slate-300">{s.name}</Link>)}</div>}
                   </div>
                 ))}
               </nav>
             </motion.aside>
           </>
         )}
-      </AnimatePresence>
-    </header>
+      </AnimatePresence>, document.body)}
   );
 }
