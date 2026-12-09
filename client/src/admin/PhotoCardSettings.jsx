@@ -4,7 +4,7 @@ import { useToast } from '../components/Toast.jsx';
 import { Field, PageHead, Spinner } from './ui.jsx';
 import { uploadFile } from './uploadFile.js';
 
-const defaults = { backgroundUrl: '', logoUrl: '', fontUrl: '', width: 1080, height: 1080, dateX: 50, dateY: 5, logoX: 82, logoY: 13, headlineFontSize: 58, headlineBold: true, headlineColor: '#ffffff', dateColor: '#ffffff', logoSize: 100, dateFontSize: 18 };
+const defaults = { backgroundUrl: '', fontUrl: '', width: 1080, height: 1080, dateX: 50, dateY: 5, logoX: 82, logoY: 13, headlineFontSize: 58, headlineBold: true, headlineColor: '#ffffff', dateColor: '#ffffff', logoSize: 100, dateFontSize: 18, imageStrokeColor: '#e11d48', imageStrokeSize: 5 };
 export default function PhotoCardSettings() {
   const toast = useToast();
   const canvasRef = useRef(null);
@@ -47,7 +47,7 @@ export default function PhotoCardSettings() {
   };
   if (!value) return <Spinner />;
   const bg = value.backgroundUrl ? asset(value.backgroundUrl) : '';
-  const logo = value.logoUrl ? asset(value.logoUrl) : '/logo.png';
+  const logo = '/logo.png';
   const cardWidth = Number(value.width) || 1080;
   const cardHeight = Number(value.height) || 1080;
   const previewHeight = 360 * cardHeight / cardWidth;
@@ -67,13 +67,6 @@ export default function PhotoCardSettings() {
           {value.backgroundUrl && <button className="text-sm text-red-600" onClick={() => set('backgroundUrl', '')}>ব্যাকগ্রাউন্ড সরান</button>}
         </div>
       </Field>
-      <Field label="লোগো">
-        <div className="flex items-center gap-3 flex-wrap">
-          {value.logoUrl && <img src={asset(value.logoUrl)} className="w-16 h-16 object-contain bg-slate-100 rounded-full p-2" alt="Logo preview" />}
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => upload('logoUrl', e.target.files[0])} className="text-sm" />
-          {value.logoUrl && <button className="text-sm text-red-600" onClick={() => set('logoUrl', '')}>ডিফল্ট লোগো</button>}
-        </div>
-      </Field>
       <Field label="নিজস্ব বাংলা/ইংরেজি ফন্ট (.TTF)">
         <div className="flex items-center gap-3 flex-wrap">
           <input type="file" accept=".ttf,font/ttf,application/x-font-ttf" disabled={busy} onChange={(e) => upload('fontUrl', e.target.files[0])} className="text-sm" />
@@ -86,6 +79,8 @@ export default function PhotoCardSettings() {
         <Field label="লোগোর সাইজ (px)"><input className="input" type="number" min="40" max="400" value={value.logoSize} onChange={(e) => set('logoSize', Number(e.target.value))} /></Field>
         <Field label="তারিখের ফন্ট সাইজ (px)"><input className="input" type="number" min="10" max="100" value={value.dateFontSize} onChange={(e) => set('dateFontSize', Number(e.target.value))} /></Field>
         <Field label="হেডলাইন রং"><input type="color" value={value.headlineColor} onChange={(e) => set('headlineColor', e.target.value)} className="h-10 w-20" /></Field>
+        <Field label="ছবির আউটলাইন রং"><input type="color" value={value.imageStrokeColor || '#e11d48'} onChange={(e) => set('imageStrokeColor', e.target.value)} className="h-10 w-20" /></Field>
+        <Field label="ছবির আউটলাইন সাইজ (px)"><input className="input" type="number" min="0" max="40" value={value.imageStrokeSize ?? 5} onChange={(e) => set('imageStrokeSize', Math.max(0, Math.min(40, Number(e.target.value) || 0)))} /></Field>
         <Field label="তারিখের রং"><input type="color" value={value.dateColor || "#ffffff"} onChange={(e) => set('dateColor', e.target.value)} className="h-10 w-20" /></Field>
         <Field label="হেডলাইন Bold"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!value.headlineBold} onChange={(e) => set('headlineBold', e.target.checked)} /> Bold চালু</label></Field>
       </div>
@@ -97,7 +92,7 @@ export default function PhotoCardSettings() {
         <div ref={canvasRef} onPointerMove={move} onPointerUp={() => setDrag('')} onPointerCancel={() => setDrag('')}
           className="relative w-full max-w-[360px] overflow-hidden rounded-xl border-2 border-slate-300 select-none"
           style={{ height: `${previewHeight}px`, background: bg ? `center / cover no-repeat url("${bg}")` : 'linear-gradient(145deg,#07152b,#172b4d 55%,#7c182a)' }}>
-          <div className="absolute left-[4%] top-[12%] w-[92%] h-[48%] overflow-hidden flex items-center justify-center" style={{ border: `${Math.max(1, 5 * previewScale)}px solid #e11d48`, borderRadius: `${12 * previewScale}px`, boxSizing: 'border-box', background: 'linear-gradient(135deg,#1e293b,#075985 55%,#065f46)' }}>
+          <div className="absolute left-[4%] top-[12%] w-[92%] h-[48%] overflow-hidden flex items-center justify-center" style={{ border: `${Math.max(0, (Number(value.imageStrokeSize ?? 5)) * previewScale)}px solid ${value.imageStrokeColor || '#e11d48'}`, borderRadius: `${12 * previewScale}px`, boxSizing: 'border-box', background: 'linear-gradient(135deg,#1e293b,#075985 55%,#065f46)' }}>
             <div className="absolute inset-0 opacity-25 bg-[radial-gradient(circle_at_25%_35%,white,transparent_28%),linear-gradient(135deg,transparent_40%,#000_100%)]" />
             <div className="relative text-center text-white drop-shadow-lg"><i className="fa-solid fa-futbol text-5xl mb-2" /><div className="font-black tracking-[0.2em] text-sm">SPORTS PHOTO</div><div className="text-[10px] opacity-80">DEMO IMAGE PREVIEW</div></div>
           </div>
