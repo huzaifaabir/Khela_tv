@@ -49,7 +49,7 @@ export default function Epaper() {
       <div className="max-w-6xl mx-auto px-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4"><div><Link to="/epaper" className="text-brand text-sm font-semibold"><i className="fa-solid fa-arrow-left mr-2" />E-Paper আর্কাইভ</Link><h1 className="text-xl sm:text-2xl font-extrabold mt-1">{bnDate(date)}</h1></div><span className="text-sm text-slate-500">পৃষ্ঠা {pageNum} / {issue.pageCount}</span></div>
         <div className="overflow-x-auto pb-3">
-        <motion.section key={pageNum} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="epaper-sheet mx-auto bg-white text-slate-900 shadow-xl" style={{ width: '13in', minHeight: '18in', boxSizing: 'border-box', padding: '0.45in' }}>
+        <motion.section key={pageNum} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="epaper-sheet mx-auto bg-white text-slate-900 shadow-xl" style={{ width: '13.9in', minHeight: '18in', boxSizing: 'border-box', padding: '0.45in' }}>
           <header className="text-center border-b-[5px] border-double border-slate-900 pb-4">
             <div className="text-6xl font-black tracking-tight text-red-700">KHELA.TV</div>
             <div className="text-sm font-semibold mt-1">দৈনিক ডিজিটাল সংবাদপত্র</div>
