@@ -115,7 +115,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
     return () => { document.body.style.overflow = oldOverflow; window.removeEventListener('keydown', handleEscape); };
   }, [onClose]);
   useEffect(() => {
-    api.get('/settings').then(({ data }) => {
+    api.get('/settings', { params: { _photocardRefresh: Date.now() }, headers: { 'Cache-Control': 'no-cache' } }).then(({ data }) => {
       const c = data.photoCard || {};
       setConfig(c); setFontSize(Number(c.headlineFontSize) || 58);
       setBold(c.headlineBold !== false);
