@@ -16,7 +16,7 @@ export async function auth(req, res, next) {
   }
 
   const token = header.slice(7).trim();
-  if (!token || token.length > 8192 || /\\s/.test(token)) {
+  if (!token || token.length > 8192 || /\s/.test(token)) {
     return res.status(401).json({ message: 'লগইন টোকেন সঠিক নয়' });
   }
 
