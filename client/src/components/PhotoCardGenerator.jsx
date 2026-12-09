@@ -185,8 +185,8 @@ export default function PhotoCardGenerator({ article, onClose }) {
         toast.success('ফটোকার্ড শেয়ার সম্পন্ন');
       } else {
         saveBlob(blob, 'khela-tv-photocard-' + article.slug + '.png');
-        await copyText(window.location.href);
-        toast.success('ফটোকার্ড ডাউনলোড হয়েছে এবং নিউজের লিংক কপি হয়েছে');
+        try { await copyText(window.location.href); toast.success('ফটোকার্ড ডাউনলোড হয়েছে এবং নিউজের লিংক কপি হয়েছে'); }
+        catch { toast.success('ফটোকার্ড ডাউনলোড হয়েছে। এখন ডাউনলোড করা ছবিটি শেয়ার করুন।'); }
       }
     } catch (e) { if (e.name !== 'AbortError') toast.error(e.message || 'শেয়ার করা যায়নি'); }
     finally { setBusy(false); }
@@ -209,9 +209,9 @@ export default function PhotoCardGenerator({ article, onClose }) {
           <div className="mx-auto w-full max-w-[360px]">
             <div ref={cardRef} onPointerMove={moveElement} onPointerUp={() => setDrag('')} onPointerCancel={() => setDrag('')}
               style={{ width: '360px', height: previewHeight + 'px', maxWidth: '100%', overflow: 'hidden', position: 'relative', boxSizing: 'border-box', background: bg ? 'center / cover no-repeat url("' + bg + '")' : 'linear-gradient(145deg,#07152b,#172b4d 55%,#7c182a)', color: '#fff', fontFamily }}>
-              <div onPointerDown={(e) => { if (canCustomize) { e.preventDefault(); setDrag('date'); } }} style={{ position: 'absolute', left: (config.dateX ?? 50) + '%', top: (config.dateY ?? 5) + '%', transform: 'translate(-50%,-50%)', fontSize: (Math.max(8, (Number(config.dateFontSize) || 18) * scale)) + 'px', fontWeight: 700, whiteSpace: 'nowrap', color: config.dateColor || '#ffffff', cursor: canCustomize ? 'move' : 'default' }}>{date}</div>
+              <div onPointerDown={(e) => { if (canCustomize) { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); setDrag('date'); } }} style={{ position: 'absolute', left: (config.dateX ?? 50) + '%', top: (config.dateY ?? 5) + '%', transform: 'translate(-50%,-50%)', fontSize: (Math.max(8, (Number(config.dateFontSize) || 18) * scale)) + 'px', fontWeight: 700, whiteSpace: 'nowrap', color: config.dateColor || '#ffffff', cursor: canCustomize ? 'move' : 'default' }}>{date}</div>
               <img src={image} crossOrigin="anonymous" alt="" style={{ position: 'absolute', left: '4%', top: '12%', width: '92%', height: '48%', objectFit: 'cover', border: (Math.max(1, 5 * scale)) + 'px solid #e11d48', borderRadius: (12 * scale) + 'px', boxSizing: 'border-box' }} />
-              <div onPointerDown={(e) => { if (canCustomize) { e.preventDefault(); setDrag('logo'); } }} style={{ position: 'absolute', left: (config.logoX ?? 82) + '%', top: (config.logoY ?? 13) + '%', transform: 'translate(-50%,-50%)', width: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', height: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible', cursor: canCustomize ? 'move' : 'default' }}>
+              <div onPointerDown={(e) => { if (canCustomize) { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); setDrag('logo'); } }} style={{ position: 'absolute', left: (config.logoX ?? 82) + '%', top: (config.logoY ?? 13) + '%', transform: 'translate(-50%,-50%)', width: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', height: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible', cursor: canCustomize ? 'move' : 'default' }}>
                 <img src={logo} crossOrigin="anonymous" alt="Khela TV" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
               </div>
               <div style={{ position: 'absolute', left: '5%', right: '5%', top: '68%', bottom: '13%', overflow: 'hidden', padding: '0 3px', textAlign: 'center', fontSize: (fontSize * scale) + 'px', fontWeight: bold ? 800 : 500, lineHeight: 1.3, color: headlineColor }}>
