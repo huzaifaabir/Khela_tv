@@ -1,17 +1,21 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import AdminLayout from './AdminLayout.jsx';
-import Dashboard from './Dashboard.jsx';
-import NewsList from './NewsList.jsx';
-import NewsForm from './NewsForm.jsx';
-import Preview from './Preview.jsx';
-import Categories from './Categories.jsx';
-import Users from './Users.jsx';
-import PhotoCardSettings from './PhotoCardSettings.jsx';
-import { SocialSettings, FooterSettings, EditorialSettings, SiteSettings, AdsSettings } from './Settings.jsx';
-import Profile from './Profile.jsx';
 import Login from '../pages/Login.jsx';
 import BrandLoader from '../components/BrandLoader.jsx';
+const Dashboard = lazy(() => import('./Dashboard.jsx'));
+const NewsList = lazy(() => import('./NewsList.jsx'));
+const NewsForm = lazy(() => import('./NewsForm.jsx'));
+const Preview = lazy(() => import('./Preview.jsx'));
+const Categories = lazy(() => import('./Categories.jsx'));
+const Users = lazy(() => import('./Users.jsx'));
+const PhotoCardSettings = lazy(() => import('./PhotoCardSettings.jsx'));
+const Profile = lazy(() => import('./Profile.jsx'));
+const SocialSettings = lazy(() => import('./Settings.jsx').then((m) => ({ default: m.SocialSettings })));
+const FooterSettings = lazy(() => import('./Settings.jsx').then((m) => ({ default: m.FooterSettings })));
+const EditorialSettings = lazy(() => import('./Settings.jsx').then((m) => ({ default: m.EditorialSettings })));
+const SiteSettings = lazy(() => import('./Settings.jsx').then((m) => ({ default: m.SiteSettings })));
+const AdsSettings = lazy(() => import('./Settings.jsx').then((m) => ({ default: m.AdsSettings })));
 
 export default function AdminApp() {
   const { profile, loading, isSuper } = useAuth();
