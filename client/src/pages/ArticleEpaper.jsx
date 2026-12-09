@@ -70,7 +70,7 @@ function sanitizeExportClone(clone) {
   // Remove external CSS resource URLs preserved in authored inline styles.
   clone.querySelectorAll('[style]').forEach((node) => {
     const style = node.getAttribute('style') || '';
-    const safeStyle = style.replace(/url\\(\\s*(['"]?)(?!data:|#)[^)]+\\)/gi, 'none');
+    const safeStyle = style.replace(/url\(\s*(['"]?)(?!data:|#)[^)]+\)/gi, 'none');
     if (safeStyle !== style) node.setAttribute('style', safeStyle);
   });
 }
