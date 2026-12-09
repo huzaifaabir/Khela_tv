@@ -91,14 +91,26 @@ async function loadFontCss() {
   }
 }
 
+function normalizeEpaperContent(html = '') {
+  const parsed = new DOMParser().parseFromString(\`<div>\${html}</div>\`, 'text/html');
+  const body = parsed.body.firstElementChild;
+  if (!body) return '';
+
+  body.querySelectorAll('p').forEach((paragraph) => {
+    const text = (paragraph.textContent || '').replace(/[\s\u00a0\u200b\u200c\u200d\ufeff]/g, '');
+    const hasMedia = paragraph.querySelector('img,video,iframe,svg');
+    if (!text && !hasMedia) paragraph.remove();
+  });
+  body.querySelectorAll(':scope > br').forEach((lineBreak) => lineBreak.remove());
+  return body.innerHTML;
+}
+
 function compactNewspaperParagraphs(root) {
   const body = root.querySelector('.newspaper-body');
   if (!body) return;
 
   body.querySelectorAll('p').forEach((paragraph) => {
-    // Remove empty editor paragraphs, including those containing only BR,
-    // whitespace, non-breaking spaces or zero-width characters.
-    const text = (paragraph.textContent || '').replace(/[\\s\\u00a0\\u200b\\u200c\\u200d\\ufeff]/g, '');
+    const text = (paragraph.textContent || '').replace(/[\s\u00a0\u200b\u200c\u200d\ufeff]/g, '');
     const hasMedia = paragraph.querySelector('img,video,iframe,svg');
     if (!text && !hasMedia) {
       paragraph.remove();
@@ -111,9 +123,7 @@ function compactNewspaperParagraphs(root) {
     paragraph.style.setProperty('line-height', '1.2', 'important');
   });
 
-  // A stray BR between paragraphs creates a visible blank line in the clipping.
   body.querySelectorAll(':scope > br').forEach((lineBreak) => lineBreak.remove());
-
   body.style.setProperty('font-size', '16px', 'important');
   body.style.setProperty('line-height', '1.2', 'important');
   body.style.setProperty('margin', '0', 'important');
@@ -309,6 +319,7 @@ export default function ArticleEpaper() {
   const publicationName = siteSettings.siteName || 'খেলা টিভি';
   const publicationTagline = siteSettings.tagline || 'সত্যের সঙ্গে, খেলার পাশে';
   const publicationLogo = siteSettings.logoUrl ? asset(siteSettings.logoUrl) : '/logo.png';
+  const epaperContent = normalizeEpaperContent(article.content || '');
 
   return (
     <main className="epaper-generator mx-auto my-5 px-3 sm:px-5">
@@ -340,7 +351,7 @@ export default function ArticleEpaper() {
               <span>{published}</span>
             </div>
             <div className="epaper-body ql-snow">
-              <div className="ql-editor article-body newspaper-body" dangerouslySetInnerHTML={{ __html: article.content || '' }} />
+              <div className="ql-editor article-body newspaper-body" dangerouslySetInnerHTML={{ __html: epaperContent }} />
             </div>
           </article>
         </div>
