@@ -54,24 +54,37 @@ async function inlineImages(source, clone) {
 }
 
 function sanitizeExportClone(clone) {
-  // Embedded players and plugin content can load cross-origin pixels into the export.
-  clone.querySelectorAll('iframe, video, audio, object, embed').forEach((node) => node.remove());
+  // Keep the export self-contained: remove embedded elements and authored stylesheets.
+  clone.querySelectorAll('iframe, video, audio, object, embed, link, style').forEach((node) => node.remove());
 
-  // SVG image/use references can bypass the normal <img> inlining step.
-  clone.querySelectorAll('svg image, svg use').forEach((node) => {
-    for (const attribute of ['href', 'xlink:href']) {
-      const value = node.getAttribute(attribute);
-      if (value && !value.startsWith('#') && !value.startsWith('data:')) {
-        node.removeAttribute(attribute);
+  // Remove every non-data resource reference except same-document SVG fragments.
+  clone.querySelectorAll('*').forEach((node) => {
+    [...node.attributes].forEach((attribute) => {
+      const name = attribute.name.toLowerCase();
+      const value = attribute.value.trim();
+      if (name === 'srcset' || name === 'sizes' || name === 'poster') {
+        node.removeAttribute(attribute.name);
+        return;
       }
-    }
+      if (name === 'href' || name === 'xlink:href' || name === 'src') {
+        if (value && !value.startsWith('data:') && !(name.includes('href') && value.startsWith('#'))) {
+          node.removeAttribute(attribute.name);
+        }
+        return;
+      }
+      if (/url\\s*\\(/i.test(value)) {
+        const safeValue = value.replace(/url\\(\\s*(['"]?)(?!data:|#)[^)]+\\)/gi, 'none');
+        node.setAttribute(attribute.name, safeValue);
+      }
+    });
   });
 
-  // Remove external CSS resource URLs preserved in authored inline styles.
-  clone.querySelectorAll('[style]').forEach((node) => {
-    const style = node.getAttribute('style') || '';
-    const safeStyle = style.replace(/url\(\s*(['"]?)(?!data:|#)[^)]+\)/gi, 'none');
-    if (safeStyle !== style) node.setAttribute('style', safeStyle);
+  // SVG paint/filter references can point to external documents too.
+  clone.querySelectorAll('svg image, svg use, svg feImage').forEach((node) => {
+    for (const attribute of ['href', 'xlink:href']) {
+      const value = node.getAttribute(attribute);
+      if (value && !value.startsWith('#') && !value.startsWith('data:')) node.removeAttribute(attribute);
+    }
   });
 }
 
