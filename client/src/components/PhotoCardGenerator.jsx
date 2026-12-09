@@ -55,15 +55,15 @@ async function renderPng({ width, height, config, image, logo, date, headline, f
   ctx.strokeStyle = '#e11d48'; ctx.lineWidth = Math.max(1, 5 * scale);
   ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12 * scale); ctx.stroke();
   ctx.fillStyle = config.dateColor || '#ffffff';
-  ctx.font = '700 ' + (Math.max(10, (Number(config.dateFontSize) || 18) * scale)) + 'px "Noto Serif Bengali", sans-serif';
+  ctx.font = '700 ' + (Math.max(10, Number(config.dateFontSize) || 18)) + 'px "Noto Serif Bengali", sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(date, width * (Number(config.dateX ?? 50) / 100), height * (Number(config.dateY ?? 5) / 100));
   const logoImg = await loadImage(logo || '/logo.png');
-  const logoSize = Math.max(16, (Number(config.logoSize) || 100) * scale);
+  const logoSize = Math.max(16, Number(config.logoSize) || 100);
   const lx = width * (Number(config.logoX ?? 82) / 100), ly = height * (Number(config.logoY ?? 13) / 100);
   ctx.drawImage(logoImg, lx - logoSize / 2, ly - logoSize / 2, logoSize, logoSize);
   const text = String(headline || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim();
-  const size = Math.max(16, Number(fontSize) || Number(config.headlineFontSize) || 58) * scale;
+  const size = Math.max(16, Number(fontSize) || Number(config.headlineFontSize) || 58);
   ctx.fillStyle = color || config.headlineColor || '#ffffff';
   ctx.font = (bold ? '800 ' : '500 ') + size + 'px ' + (config.fontUrl ? 'KhelaCardCustom, ' : '') + '"Noto Serif Bengali", sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
