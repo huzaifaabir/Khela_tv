@@ -52,7 +52,10 @@ async function inlineImages(source, clone) {
 function copyComputedStyles(source, clone) {
   const computed = window.getComputedStyle(source);
   for (const property of computed) {
-    clone.style.setProperty(property, computed.getPropertyValue(property), computed.getPropertyPriority(property));
+    const value = computed.getPropertyValue(property);
+    // External CSS images can taint the canvas when the SVG is rasterized.
+    if (/url\s*\(/i.test(value) && !/^url\(\s*["']?data:/i.test(value.trim())) continue;
+    clone.style.setProperty(property, value, computed.getPropertyPriority(property));
   }
   [...source.children].forEach((child, index) => {
     if (clone.children[index]) copyComputedStyles(child, clone.children[index]);
@@ -63,8 +66,25 @@ async function loadFontCss() {
   const link = document.getElementById('google-bengali-fonts');
   if (!link?.href) return '';
   try {
-    const response = await fetch(link.href, { mode: 'cors' });
-    return response.ok ? await response.text() : '';
+    const response = await fetch(link.href, { mode: 'cors', credentials: 'omit' });
+    if (!response.ok) return '';
+    let css = await response.text();
+    const matches = [...css.matchAll(/url\((['"]?)(.*?)\1\)/g)];
+    for (const match of matches) {
+      const remoteUrl = match[2];
+      let replacement = 'local("Arial")';
+      try {
+        const fontResponse = await fetch(remoteUrl, { mode: 'cors', credentials: 'omit' });
+        if (fontResponse.ok) {
+          const dataUrl = await blobToDataUrl(await fontResponse.blob());
+          replacement = 'url("' + dataUrl + '")';
+        }
+      } catch {
+        // Use a local fallback rather than leaving a cross-origin font URL.
+      }
+      css = css.replace(match[0], replacement);
+    }
+    return css;
   } catch {
     return '';
   }
