@@ -6,7 +6,7 @@ import { fmtShort } from '../utils/format.js';
 import NotFound from './NotFound.jsx';
 import { useSite } from '../contexts/SiteContext.jsx';
 
-const EXPORT_WIDTH = 1000;
+const EXPORT_WIDTH = 900;
 const EXPORT_SCALE = 2;
 
 function waitForImages(root) {
@@ -95,25 +95,23 @@ function compactNewspaperParagraphs(root) {
   const body = root.querySelector('.newspaper-body');
   if (!body) return;
 
-  const paragraphs = [...body.querySelectorAll('p')];
-  const kept = paragraphs.filter((paragraph) => {
+  body.querySelectorAll('p').forEach((paragraph) => {
     const hasContent = paragraph.textContent.trim() || paragraph.querySelector('img,video,iframe,svg');
-    if (!hasContent) paragraph.remove();
-    return Boolean(hasContent);
+    if (!hasContent) {
+      paragraph.remove();
+      return;
+    }
+    paragraph.style.setProperty('display', 'block', 'important');
+    paragraph.style.setProperty('margin', '0', 'important');
+    paragraph.style.setProperty('padding', '0', 'important');
+    paragraph.style.setProperty('font-size', '16px', 'important');
+    paragraph.style.setProperty('line-height', '1.2', 'important');
   });
 
-  kept.forEach((paragraph, index) => {
-    const inline = document.createElement('span');
-    inline.style.cssText = paragraph.style.cssText;
-    inline.style.setProperty('display', 'inline', 'important');
-    inline.style.setProperty('margin', '0', 'important');
-    inline.style.setProperty('padding', '0', 'important');
-    inline.innerHTML = paragraph.innerHTML;
-    paragraph.replaceWith(inline);
-    if (index < kept.length - 1) {
-      inline.parentNode.insertBefore(document.createTextNode(' '), inline.nextSibling);
-    }
-  });
+  body.style.setProperty('font-size', '16px', 'important');
+  body.style.setProperty('line-height', '1.2', 'important');
+  body.style.setProperty('margin', '0', 'important');
+  body.style.setProperty('padding', '0', 'important');
 }
 
 function getClippingHeight(node) {
@@ -323,11 +321,9 @@ export default function ArticleEpaper() {
             <header className="epaper-masthead">
               <img src={publicationLogo} alt={`${publicationName} লোগো`} className="epaper-logo" crossOrigin="anonymous" />
               <div className="epaper-masthead-copy">
-                <div className="epaper-publication-line">বাংলা সংবাদ • ক্রীড়া ও সমসাময়িক</div>
                 <div className="epaper-publication-name">{publicationName}</div>
                 <div className="epaper-publication-tagline">{publicationTagline}</div>
               </div>
-              <div className="epaper-edition"><span>অনলাইন সংস্করণ</span><strong>{published}</strong></div>
             </header>
             <div className="epaper-divider" />
             {image && <figure className="epaper-photo"><img src={image} alt={article.media?.caption || article.title} crossOrigin="anonymous" />{article.media?.caption && <figcaption>{article.media.caption}</figcaption>}</figure>}
