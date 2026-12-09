@@ -28,14 +28,14 @@ async function buildIssue(date, userId) {
     .sort({ isBreaking: -1, isFeatured: -1, publishedAt: -1 })
     .populate('category', 'name').lean();
 
-  const articles = news.map((n) => ({
+  const articles = news.map((n, index) => ({
     newsId: n._id, title: n.title, slug: n.slug,
     image: n.media?.type === 'image' ? (n.media.thumbUrl || n.media.url || '') : '',
     category: n.category?.name || '',
     excerpt: plainText(n.content || n.excerpt || '').slice(0, 900),
     publishedAt: n.publishedAt,
     weight: Math.max(1, Math.ceil(plainText(n.content || n.excerpt || '').length / 420)) + (n.media?.type === 'image' ? 1 : 0),
-    columnSpan: n.isBreaking || n.isFeatured ? 4 : Math.max(1, Math.min(3, Math.ceil(plainText(n.content || n.excerpt || '').length / 300))),
+    columnSpan: index === 0 ? (n.isBreaking ? 8 : n.isFeatured ? 6 : 4) : Math.max(1, Math.min(4, Math.ceil(plainText(n.content || n.excerpt || '').length / 280))),
   }));
 
   const pages = [];
