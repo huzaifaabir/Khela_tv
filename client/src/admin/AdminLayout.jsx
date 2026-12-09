@@ -3,7 +3,7 @@ import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useTheme } from '../contexts/ThemeContext.jsx';
 const ITEMS = [
-  ['/admin', 'ড্যাশবোর্ড', 'fa-gauge', false, true], ['/admin/news/new', 'নিউজ যোগ করুন', 'fa-plus', false], ['/admin/news', 'সব নিউজ', 'fa-newspaper', false, true],
+  ['/admin', 'ড্যাশবোর্ড', 'fa-gauge', false, true], ['/admin/news/new', 'নিউজ যোগ করুন', 'fa-plus', false], ['/admin/news', 'সব নিউজ', 'fa-newspaper', false, true], ['/admin/epaper', 'ই-পেপার', 'fa-book-open', 'admin'],
   ['/admin/categories', 'ক্যাটাগরি', 'fa-folder-tree', 'admin'], ['/admin/subcategories', 'সাবক্যাটাগরি', 'fa-sitemap', 'admin'], ['/admin/users', 'ইউজার ও অ্যাক্সেস', 'fa-users-gear', 'super'],
   ['/admin/social', 'সোশ্যাল লিংক', 'fa-share-nodes', 'admin'], ['/admin/footer', 'ফুটার সেটিংস', 'fa-table-columns', 'admin'], ['/admin/editorial', 'সম্পাদকীয় তথ্য', 'fa-feather-pointed', 'admin'],
   ['/admin/ads', 'বিজ্ঞাপন', 'fa-rectangle-ad', 'super'], ['/admin/settings', 'ওয়েবসাইট সেটিংস', 'fa-gear', 'admin'], ['/admin/photocard', 'ফটোকার্ড ডিজাইন', 'fa-panorama', 'super'], ['/admin/profile', 'প্রোফাইল', 'fa-id-badge', false],
