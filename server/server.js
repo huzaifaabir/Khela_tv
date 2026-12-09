@@ -48,8 +48,6 @@ app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeader
 app.use('/api/admin', rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, message: { message: 'Admin API-তে অনুরোধের সীমা অতিক্রম হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' } }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '30d', immutable: true }));
 
-app.use('/api/epaper', epaperPublicRoutes);
-app.use('/api/admin/epaper', epaperAdminRoutes);
 app.use('/api', publicRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', (_q, res) => res.status(404).json({ message: 'API পাওয়া যায়নি' }));
