@@ -15,8 +15,14 @@ export async function auth(req, res, next) {
     });
   }
 
+  const token = header.slice(7).trim();
+  if (!token || token.length > 8192 || /\\s/.test(token)) {
+    return res.status(401).json({ message: 'লগইন টোকেন সঠিক নয়' });
+  }
+
   try {
-    const decoded = await admin.auth().verifyIdToken(header.slice(7));
+    // Check revocation and Firebase account-disabled status on every protected request.
+    const decoded = await admin.auth().verifyIdToken(token, true);
     let user = await User.findOne({ firebaseUid: decoded.uid });
     const superadminEmail = process.env.SUPERADMIN_EMAIL?.trim().toLowerCase();
 
