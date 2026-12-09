@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import ReactQuill, { Quill } from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
 import { uploadFile } from './uploadFile.js';
 import { asset, errMsg } from '../services/api.js';
 import { useToast } from '../components/Toast.jsx';
