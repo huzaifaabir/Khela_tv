@@ -98,7 +98,7 @@ export default function Header() {
       {search && <SearchBox onClose={() => setSearch(false)} />}
       
     </header>
-      {typeof document !== 'undefined' && createPortal({mobile && (
+      {typeof document !== 'undefined' && createPortal(mobile && (
           <>
             <div onClick={closeMobile} className="fixed inset-0 z-[100] bg-black/50" />
             <aside
@@ -128,7 +128,7 @@ export default function Header() {
               </nav>
             </aside>
           </>
-        )}, document.body)}
+        ), document.body)}
     </>
   );
 }
