@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import html2canvas from 'html2canvas';
 import './ArticleEpaper.css';
 import { Link, useParams } from 'react-router-dom';
 import api, { asset } from '../services/api.js';
@@ -173,7 +174,7 @@ function getClippingHeight(node) {
   return Math.ceil(node.scrollHeight + (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0));
 }
 
-async function renderClippingPng(node) {
+async function renderClippingCanvas(node) {
   if (!node) throw new Error('নিউজ ক্লিপিং প্রস্তুত নয়।');
   if (document.fonts?.ready) await document.fonts.ready;
   await waitForImages(node);
@@ -181,6 +182,8 @@ async function renderClippingPng(node) {
   const height = getClippingHeight(node);
   if (!height) throw new Error('নিউজ ক্লিপিংয়ের উচ্চতা নির্ধারণ করা যায়নি।');
 
+  // Build a fully self-contained export copy. html2canvas paints the DOM directly,
+  // avoiding SVG foreignObject rasterization, which was causing canvas taint.
   const clone = node.cloneNode(true);
   copyComputedStyles(node, clone);
   sanitizeExportClone(clone);
@@ -191,38 +194,76 @@ async function renderClippingPng(node) {
   clone.style.height = `${height}px`;
   clone.style.margin = '0';
   clone.style.transform = 'none';
-  clone.style.position = 'static';
+  clone.style.position = 'relative';
+  clone.style.top = '0';
+  clone.style.left = '0';
+  clone.style.boxShadow = 'none';
+  clone.style.boxSizing = 'border-box';
+
   await inlineImages(node, clone);
+  await waitForImages(clone);
 
   const fontCss = await loadFontCss();
-  const markup = new XMLSerializer().serializeToString(clone);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${EXPORT_WIDTH}" height="${height}" viewBox="0 0 ${EXPORT_WIDTH} ${height}"><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${fontCss.replace(/<\/style/gi, '<\\/style')}</style>${markup}</div></foreignObject></svg>`;
-  const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  if (fontCss) {
+    const fontStyle = document.createElement('style');
+    fontStyle.textContent = fontCss;
+    clone.prepend(fontStyle);
+  }
+
+  const host = document.createElement('div');
+  host.style.cssText = `position:fixed;left:0;top:0;width:${EXPORT_WIDTH}px;height:${height}px;overflow:hidden;z-index:-1;pointer-events:none;background:#fff;`;
+  host.appendChild(clone);
+  document.body.appendChild(host);
+
   try {
-    const image = new Image();
-    image.decoding = 'async';
-    image.src = svgUrl;
-    await image.decode();
-    const canvas = document.createElement('canvas');
     const outputScale = Math.min(
       EXPORT_SCALE,
       32767 / height,
       Math.sqrt(268000000 / (EXPORT_WIDTH * height)),
     );
-    canvas.width = Math.floor(EXPORT_WIDTH * outputScale);
-    canvas.height = Math.floor(height * outputScale);
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('PNG ক্যানভাস তৈরি করা যায়নি।');
-    context.scale(outputScale, outputScale);
-    context.drawImage(image, 0, 0, EXPORT_WIDTH, height);
-    const blob = await new Promise((resolve, reject) => canvas.toBlob(
-      (result) => result ? resolve(result) : reject(new Error('PNG তৈরি করা যায়নি।')),
-      'image/png',
-    ));
-    return blob;
+    const canvas = await html2canvas(clone, {
+      backgroundColor: '#ffffff',
+      scale: outputScale,
+      useCORS: true,
+      allowTaint: false,
+      logging: false,
+      width: EXPORT_WIDTH,
+      height,
+      windowWidth: EXPORT_WIDTH,
+      windowHeight: height,
+      scrollX: 0,
+      scrollY: 0,
+      onclone: (clonedDocument) => {
+        clonedDocument.body.style.margin = '0';
+        const exportNode = clonedDocument.querySelector('.epaper-sheet');
+        if (exportNode) {
+          exportNode.style.setProperty('position', 'relative', 'important');
+          exportNode.style.setProperty('top', '0', 'important');
+          exportNode.style.setProperty('left', '0', 'important');
+          exportNode.style.setProperty('margin', '0', 'important');
+          exportNode.style.setProperty('transform', 'none', 'important');
+          exportNode.style.setProperty('width', `${EXPORT_WIDTH}px`, 'important');
+          exportNode.style.setProperty('min-width', `${EXPORT_WIDTH}px`, 'important');
+          exportNode.style.setProperty('max-width', `${EXPORT_WIDTH}px`, 'important');
+          exportNode.style.setProperty('height', `${height}px`, 'important');
+          exportNode.style.setProperty('box-shadow', 'none', 'important');
+        }
+      },
+    });
+    return canvas;
   } finally {
-    URL.revokeObjectURL(svgUrl);
+    host.remove();
   }
+}
+
+function canvasToBlob(canvas, type, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => blob ? resolve(blob) : reject(new Error('ছবি তৈরি করা যায়নি।')),
+      type,
+      quality,
+    );
+  });
 }
 
 function downloadBlob(blob, filename) {
@@ -246,13 +287,13 @@ export default function ArticleEpaper() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const [pngBlob, setPngBlob] = useState(null);
+  const exportCanvasRef = useRef(null);
   const [scale, setScale] = useState(1);
   const [sheetHeight, setSheetHeight] = useState(0);
 
   const fetchArticle = useCallback(async () => {
     setError('');
-    setPngBlob(null);
+    exportCanvasRef.current = null;
     try {
       const response = await api.get(`/news/${encodeURIComponent(slug)}`);
       setArticle(response.data.article);
@@ -283,14 +324,15 @@ export default function ArticleEpaper() {
     return () => observer.disconnect();
   }, [article]);
 
-  const makePng = useCallback(async (download = true) => {
+  const makeJpg = useCallback(async () => {
     setBusy(true);
     setNotice('');
     try {
-      const blob = await renderClippingPng(sheetRef.current);
-      setPngBlob(blob);
-      if (download) downloadBlob(blob, `khela-tv-epaper-${article?.slug || 'news'}.png`);
-      setNotice(download ? 'উচ্চ রেজল্যুশনের PNG তৈরি ও ডাউনলোড হয়েছে।' : 'PNG প্রস্তুত হয়েছে। এখন কপি করা যাবে।');
+      const canvas = await renderClippingCanvas(sheetRef.current);
+      exportCanvasRef.current = canvas;
+      const blob = await canvasToBlob(canvas, 'image/jpeg', 0.94);
+      downloadBlob(blob, `khela-tv-epaper-${article?.slug || 'news'}.jpg`);
+      setNotice('উচ্চ রেজল্যুশনের JPG তৈরি ও ডাউনলোড হয়েছে।');
       return blob;
     } catch (e) {
       setNotice(e.message || 'PNG তৈরি করা যায়নি।');
@@ -307,10 +349,11 @@ export default function ArticleEpaper() {
     if (!latest) { setBusy(false); return; }
     try {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const blob = await renderClippingPng(sheetRef.current);
-      setPngBlob(blob);
-      downloadBlob(blob, `khela-tv-epaper-${latest.slug || 'news'}.png`);
-      setNotice('সর্বশেষ সংবাদ দিয়ে নতুন PNG তৈরি হয়েছে।');
+      const canvas = await renderClippingCanvas(sheetRef.current);
+      exportCanvasRef.current = canvas;
+      const blob = await canvasToBlob(canvas, 'image/jpeg', 0.94);
+      downloadBlob(blob, `khela-tv-epaper-${latest.slug || 'news'}.jpg`);
+      setNotice('সর্বশেষ সংবাদ দিয়ে নতুন JPG তৈরি হয়েছে।');
     } catch (e) {
       setNotice(e.message || 'নতুন PNG তৈরি করা যায়নি।');
     } finally {
@@ -319,30 +362,26 @@ export default function ArticleEpaper() {
   };
 
   const copyImage = async () => {
-    if (!pngBlob) {
-      const blob = await makePng(false);
-      if (!blob) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      let canvas = exportCanvasRef.current;
+      if (!canvas) {
+        canvas = await renderClippingCanvas(sheetRef.current);
+        exportCanvasRef.current = canvas;
+      }
       if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
-        setNotice('এই ব্রাউজারে সরাসরি ছবি কপি সমর্থিত নয়। PNG ডাউনলোড করে ব্যবহার করুন।');
+        setNotice('এই ব্রাউজারে সরাসরি ছবি কপি সমর্থিত নয়। JPG ডাউনলোড করে ব্যবহার করুন।');
         return;
       }
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        setNotice('সম্পূর্ণ PNG ছবিটি ক্লিপবোর্ডে কপি হয়েছে।');
-      } catch {
-        setNotice('ক্লিপবোর্ড অনুমতি পাওয়া যায়নি। PNG ডাউনলোড করে ব্যবহার করুন।');
-      }
-      return;
-    }
-    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
-      setNotice('এই ব্রাউজারে সরাসরি ছবি কপি সমর্থিত নয়। PNG ডাউনলোড করে ব্যবহার করুন।');
-      return;
-    }
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
-      setNotice('সম্পূর্ণ PNG ছবিটি ক্লিপবোর্ডে কপি হয়েছে।');
-    } catch {
-      setNotice('ক্লিপবোর্ড অনুমতি পাওয়া যায়নি। PNG ডাউনলোড করে ব্যবহার করুন।');
+      // Chromium clipboard support is most consistent with image/png.
+      const blob = await canvasToBlob(canvas, 'image/png');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setNotice('ছবিটি ক্লিপবোর্ডে কপি হয়েছে।');
+    } catch (e) {
+      setNotice(e.message || 'ছবি কপি করা যায়নি।');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -363,7 +402,7 @@ export default function ArticleEpaper() {
       <div className="epaper-toolbar no-print">
         <Link to={`/news/${encodeURIComponent(article.slug)}`} className="btn-ghost"><i className="fa-solid fa-arrow-left" /> সংবাদে ফিরে যান</Link>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => makePng(true)} disabled={busy} className="btn-primary"><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'PNG ডাউনলোড'}</button>
+          <button type="button" onClick={makeJpg} disabled={busy} className="btn-primary"><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'JPG ডাউনলোড'}</button>
           <button type="button" onClick={copyImage} disabled={busy} className="btn-ghost"><i className="fa-regular fa-copy" /> ছবি কপি</button>
           <button type="button" onClick={regenerate} disabled={busy} className="btn-ghost"><i className="fa-solid fa-rotate" /> রিজেনারেট</button>
         </div>
