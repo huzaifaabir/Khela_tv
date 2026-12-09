@@ -52,7 +52,7 @@ async function renderPng({ width, height, config, image, logo, date, headline, f
   const px = width * .04, py = height * .12, pw = width * .92, ph = height * .48;
   ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12 * scale); ctx.clip();
   drawCover(ctx, photo, px, py, pw, ph); ctx.restore();
-  ctx.strokeStyle = '#e11d48'; ctx.lineWidth = Math.max(1, 5 * scale);
+  ctx.strokeStyle = config.imageStrokeColor || '#e11d48'; ctx.lineWidth = Math.max(0, (Number(config.imageStrokeSize ?? 5)) * scale);
   ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12 * scale); ctx.stroke();
   ctx.fillStyle = config.dateColor || '#ffffff';
   ctx.font = '700 ' + (Math.max(10, Number(config.dateFontSize) || 18)) + 'px "Noto Serif Bengali", sans-serif';
@@ -102,7 +102,7 @@ export default function PhotoCardGenerator({ article, onClose }) {
   const [previewLoading, setPreviewLoading] = useState(false);
   const image = article.media?.type === 'image' ? asset(article.media.url) : '';
   const date = article.publishedAt ? new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(article.publishedAt)) : today();
-  const logo = config?.logoUrl ? asset(config.logoUrl) : '/logo.png';
+  const logo = '/logo.png';
 
   useEffect(() => {
     const handleEscape = (event) => { if (event.key === 'Escape') onClose?.(); };
