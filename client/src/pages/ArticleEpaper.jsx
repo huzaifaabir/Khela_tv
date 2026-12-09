@@ -141,6 +141,17 @@ function normalizeEpaperContent(html = '') {
     const hasMedia = paragraph.querySelector('img,video,iframe,svg');
     if (!text && !hasMedia) paragraph.remove();
   });
+  // Remove an orphan Bengali pre-base vowel sign at the very start of the article.
+  // A dependent sign such as ি cannot stand alone; malformed editor HTML can leave it
+  // as the first text character, where the rasterized image shows it at the top-left.
+  const walker = parsed.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  let firstTextNode;
+  while ((firstTextNode = walker.nextNode())) {
+    if (!firstTextNode.textContent.trim()) continue;
+    firstTextNode.textContent = firstTextNode.textContent.replace(/^(\\s*)ি/, '$1');
+    break;
+  }
+
   body.querySelectorAll(':scope > br').forEach((lineBreak) => lineBreak.remove());
   return body.innerHTML;
 }
