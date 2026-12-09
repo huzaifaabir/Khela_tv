@@ -8,6 +8,7 @@ export const DEFAULTS = {
     dateX: 50, dateY: 5, logoX: 82, logoY: 13, logoSize: 100, dateFontSize: 18,
     logoStrokeColor: '#ffffff', logoStrokeWidth: 3,
     headlineFontSize: 58, headlineBold: true, headlineColor: '#ffffff',
+    imageStrokeColor: '#e11d48', imageStrokeSize: 5,
   },
   footer: { description: 'Khela.tv — বাংলাদেশের খেলাধুলা ও সংবাদের ডিজিটাল ঠিকানা।', copyright: '© ২০২৬ Khela.tv। সর্বসত্ত্ব সংরক্ষিত।', email: '', phone: '', address: '', importantCategories: [] },
   social: [
