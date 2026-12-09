@@ -35,6 +35,7 @@ async function buildIssue(date, userId) {
     excerpt: plainText(n.content || n.excerpt || '').slice(0, 900),
     publishedAt: n.publishedAt,
     weight: Math.max(1, Math.ceil(plainText(n.content || n.excerpt || '').length / 420)) + (n.media?.type === 'image' ? 1 : 0),
+    columnSpan: n.isBreaking || n.isFeatured ? 4 : Math.max(1, Math.min(3, Math.ceil(plainText(n.content || n.excerpt || '').length / 300))),
   }));
 
   const pages = [];
