@@ -14,7 +14,10 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
   .input { @apply w-full rounded-lg border border-slate-300 dark:border-night-line bg-white dark:bg-night px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand; }
   .label { @apply block text-sm font-semibold mb-1; }
   .skeleton { @apply animate-pulse bg-slate-200 dark:bg-night-line rounded; }
-  .section-title { @apply flex items-center justify-between border-b-2 border-brand pb-2 mb-4 text-xl font-bold; }
+  .section-title { @apply flex items-center justify-between border-b border-slate-200 dark:border-night-line pb-3 mb-5 text-xl font-bold; }
+.section-title > span:first-child { position: relative; padding-left: .7rem; }
+.section-title > span:first-child::before { content: ''; position: absolute; left: 0; top: .16em; bottom: .16em; width: 3px; border-radius: 99px; background: #D4101C; }
+.card:hover { border-color: rgba(212,16,28,.24); }
   .meta { @apply text-xs text-slate-500 dark:text-slate-400; }
 }
 
