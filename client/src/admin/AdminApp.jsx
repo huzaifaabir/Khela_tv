@@ -11,11 +11,12 @@ import PhotoCardSettings from './PhotoCardSettings.jsx';
 import { SocialSettings, FooterSettings, EditorialSettings, SiteSettings, AdsSettings } from './Settings.jsx';
 import Profile from './Profile.jsx';
 import Login from '../pages/Login.jsx';
+import BrandLoader from '../components/BrandLoader.jsx';
 
 export default function AdminApp() {
   const { profile, loading, isSuper } = useAuth();
   const isAdmin = profile?.role === 'admin' || isSuper;
-  if (loading) return <div className="p-10 text-center">লোড হচ্ছে…</div>;
+  if (loading) return <BrandLoader fullScreen />;
   if (!profile) return <Login />;
   const A = ({ children }) => (isAdmin ? children : <Navigate to="/admin" replace />);
   const S = ({ children }) => (isSuper ? children : <Navigate to="/admin" replace />);
