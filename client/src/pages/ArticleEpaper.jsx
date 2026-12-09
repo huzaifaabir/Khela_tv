@@ -335,7 +335,7 @@ export default function ArticleEpaper() {
       setNotice('উচ্চ রেজল্যুশনের JPG তৈরি ও ডাউনলোড হয়েছে।');
       return blob;
     } catch (e) {
-      setNotice(e.message || 'PNG তৈরি করা যায়নি।');
+      setNotice(e.message || 'JPG তৈরি করা যায়নি।');
       return null;
     } finally {
       setBusy(false);
@@ -355,7 +355,7 @@ export default function ArticleEpaper() {
       downloadBlob(blob, `khela-tv-epaper-${latest.slug || 'news'}.jpg`);
       setNotice('সর্বশেষ সংবাদ দিয়ে নতুন JPG তৈরি হয়েছে।');
     } catch (e) {
-      setNotice(e.message || 'নতুন PNG তৈরি করা যায়নি।');
+      setNotice(e.message || 'নতুন JPG তৈরি করা যায়নি।');
     } finally {
       setBusy(false);
     }
