@@ -103,11 +103,16 @@ async function renderClippingPng(node) {
     image.src = svgUrl;
     await image.decode();
     const canvas = document.createElement('canvas');
-    canvas.width = EXPORT_WIDTH * EXPORT_SCALE;
-    canvas.height = height * EXPORT_SCALE;
+    const outputScale = Math.min(
+      EXPORT_SCALE,
+      32767 / height,
+      Math.sqrt(268000000 / (EXPORT_WIDTH * height)),
+    );
+    canvas.width = Math.floor(EXPORT_WIDTH * outputScale);
+    canvas.height = Math.floor(height * outputScale);
     const context = canvas.getContext('2d');
     if (!context) throw new Error('PNG ক্যানভাস তৈরি করা যায়নি।');
-    context.scale(EXPORT_SCALE, EXPORT_SCALE);
+    context.scale(outputScale, outputScale);
     context.drawImage(image, 0, 0, EXPORT_WIDTH, height);
     const blob = await new Promise((resolve, reject) => canvas.toBlob(
       (result) => result ? resolve(result) : reject(new Error('PNG তৈরি করা যায়নি।')),
