@@ -48,23 +48,28 @@ export default function Epaper() {
     <div className="bg-slate-100 dark:bg-night min-h-screen py-5 sm:py-8">
       <div className="max-w-6xl mx-auto px-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4"><div><Link to="/epaper" className="text-brand text-sm font-semibold"><i className="fa-solid fa-arrow-left mr-2" />E-Paper আর্কাইভ</Link><h1 className="text-xl sm:text-2xl font-extrabold mt-1">{bnDate(date)}</h1></div><span className="text-sm text-slate-500">পৃষ্ঠা {pageNum} / {issue.pageCount}</span></div>
-        <motion.section key={pageNum} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="epaper-sheet mx-auto bg-white text-slate-900 shadow-xl max-w-[900px] min-h-[1100px] p-5 sm:p-9">
+        <div className="overflow-x-auto pb-3">
+        <motion.section key={pageNum} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="epaper-sheet mx-auto bg-white text-slate-900 shadow-xl" style={{ width: '13in', minHeight: '18in', boxSizing: 'border-box', padding: '0.45in' }}>
           <header className="text-center border-b-[5px] border-double border-slate-900 pb-4">
-            <div className="text-4xl sm:text-6xl font-black tracking-tight text-red-700">KHELA.TV</div>
-            <div className="text-xs sm:text-sm font-semibold mt-1">দৈনিক ডিজিটাল সংবাদপত্র</div>
-            <div className="flex justify-between border-y border-slate-400 mt-3 py-1 text-[10px] sm:text-xs"><span>{bnDate(date)}</span><span>পৃষ্ঠা: {pageNum}</span></div>
+            <div className="text-6xl font-black tracking-tight text-red-700">KHELA.TV</div>
+            <div className="text-sm font-semibold mt-1">দৈনিক ডিজিটাল সংবাদপত্র</div>
+            <div className="flex justify-between border-y border-slate-400 mt-3 py-1 text-xs"><span>{bnDate(date)}</span><span>পৃষ্ঠা: {pageNum}</span><span>৮ কলামের বিশেষ সংস্করণ</span></div>
           </header>
-          {articles.length ? <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 mt-5">{articles.map((a, i) => <article key={a.slug} className={`border-b border-slate-300 pb-4 ${i === 0 ? 'sm:col-span-2' : ''}`}>
+          {articles.length ? <div className="mt-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', columnGap: '0.14in', rowGap: '0.18in', alignItems: 'start' }}>{articles.map((a, i) => {
+            const span = Math.min(8, Math.max(1, Number(a.columnSpan) || (i === 0 ? 4 : 2)));
+            return <article key={a.slug} className="border-b border-slate-300 pb-3 min-w-0" style={{ gridColumn: `span ${span} / span ${span}` }}>
             <Link to={`/news/${a.slug}`} className="block group">
-              {a.category && <div className="text-[10px] font-bold text-red-700 mb-1">{a.category}</div>}
-              <h2 className={`font-extrabold leading-snug group-hover:text-red-700 ${i === 0 ? 'text-2xl sm:text-3xl' : 'text-lg'}`}>{a.title}</h2>
-              {a.image && <img src={asset(a.image)} alt={a.title} loading="lazy" className={`w-full object-cover mt-2 ${i === 0 ? 'max-h-[300px]' : 'max-h-[190px]'}`} />}
-              {a.excerpt && <p className="text-sm leading-7 mt-2 text-justify">{a.excerpt}</p>}
-              <span className="inline-block mt-2 text-[11px] text-red-700 font-bold">বিস্তারিত পড়ুন →</span>
+              {a.category && <div className="text-[9px] font-bold text-red-700 mb-1">{a.category}</div>}
+              <h2 className={`font-extrabold leading-snug group-hover:text-red-700 ${span >= 4 ? 'text-xl' : span === 3 ? 'text-base' : 'text-sm'}`}>{a.title}</h2>
+              {a.image && <img src={asset(a.image)} alt={a.title} loading="lazy" className="w-full object-cover mt-2" style={{ maxHeight: span >= 4 ? '2.7in' : '1.65in' }} />}
+              {a.excerpt && <p className="text-[10px] leading-[1.55] mt-2 text-justify">{a.excerpt}</p>}
+              <span className="inline-block mt-2 text-[9px] text-red-700 font-bold">বিস্তারিত পড়ুন →</span>
             </Link>
-          </article>)}</div> : <div className="py-20 text-center text-slate-500">এই পৃষ্ঠায় কোনো সংবাদ নেই।</div>}
+          </article>;
+          })}</div> : <div className="py-20 text-center text-slate-500">এই পৃষ্ঠায় কোনো সংবাদ নেই।</div>}
           <footer className="mt-8 pt-2 border-t border-slate-400 flex justify-between text-[10px] text-slate-500"><span>Khela.tv — সত্যের সঙ্গে প্রতিদিন</span><span>{pageNum}</span></footer>
         </motion.section>
+        </div>
         <div className="flex justify-between items-center max-w-[900px] mx-auto mt-5"><Link className={`btn-ghost ${pageNum <= 1 ? 'pointer-events-none opacity-40' : ''}`} to={`/epaper/${date}/${Math.max(1,pageNum-1)}`}><i className="fa-solid fa-chevron-left mr-2" />আগের পৃষ্ঠা</Link><span className="text-sm text-slate-500">{pageNum} / {issue.pageCount}</span><Link className={`btn-primary ${pageNum >= issue.pageCount ? 'pointer-events-none opacity-40' : ''}`} to={`/epaper/${date}/${Math.min(issue.pageCount,pageNum+1)}`}>পরের পৃষ্ঠা<i className="fa-solid fa-chevron-right ml-2" /></Link></div>
       </div>
     </div>
