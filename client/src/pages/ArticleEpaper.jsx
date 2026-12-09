@@ -1,55 +1,283 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api, { asset } from '../services/api.js';
-import { fmtDate } from '../utils/format.js';
+import { fmtShort } from '../utils/format.js';
 import NotFound from './NotFound.jsx';
+
+const EXPORT_WIDTH = 1000;
+const EXPORT_SCALE = 2;
+
+function waitForImages(root) {
+  return Promise.all([...root.querySelectorAll('img')].map(async (img) => {
+    if (!img.complete) await new Promise((resolve, reject) => {
+      img.addEventListener('load', resolve, { once: true });
+      img.addEventListener('error', () => reject(new Error('একটি ছবি লোড হয়নি।')), { once: true });
+    });
+    if (img.decode) await img.decode().catch(() => {});
+  }));
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('ছবি প্রস্তুত করা যায়নি।'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function inlineImages(source, clone) {
+  const originals = [...source.querySelectorAll('img')];
+  const copies = [...clone.querySelectorAll('img')];
+  await Promise.all(copies.map(async (copy, index) => {
+    const original = originals[index];
+    const url = original.currentSrc || original.src;
+    if (!url || url.startsWith('data:')) {
+      copy.src = url;
+      return;
+    }
+    try {
+      const response = await fetch(url, { mode: 'cors', credentials: 'omit' });
+      if (!response.ok) throw new Error('image fetch failed');
+      copy.src = await blobToDataUrl(await response.blob());
+    } catch {
+      throw new Error('একটি ছবি PNG-তে যুক্ত করা যায়নি। ছবির সার্ভারে CORS অনুমতি থাকতে হবে।');
+    }
+    copy.removeAttribute('srcset');
+  }));
+}
+
+function copyComputedStyles(source, clone) {
+  const computed = window.getComputedStyle(source);
+  for (const property of computed) {
+    clone.style.setProperty(property, computed.getPropertyValue(property), computed.getPropertyPriority(property));
+  }
+  [...source.children].forEach((child, index) => {
+    if (clone.children[index]) copyComputedStyles(child, clone.children[index]);
+  });
+}
+
+async function loadFontCss() {
+  const link = document.getElementById('google-bengali-fonts');
+  if (!link?.href) return '';
+  try {
+    const response = await fetch(link.href, { mode: 'cors' });
+    return response.ok ? await response.text() : '';
+  } catch {
+    return '';
+  }
+}
+
+async function renderClippingPng(node) {
+  if (!node) throw new Error('নিউজ ক্লিপিং প্রস্তুত নয়।');
+  if (document.fonts?.ready) await document.fonts.ready;
+  await waitForImages(node);
+
+  const height = Math.ceil(node.scrollHeight);
+  if (!height) throw new Error('নিউজ ক্লিপিংয়ের উচ্চতা নির্ধারণ করা যায়নি।');
+
+  const clone = node.cloneNode(true);
+  copyComputedStyles(node, clone);
+  clone.style.width = `${EXPORT_WIDTH}px`;
+  clone.style.minWidth = `${EXPORT_WIDTH}px`;
+  clone.style.maxWidth = `${EXPORT_WIDTH}px`;
+  clone.style.height = `${height}px`;
+  clone.style.margin = '0';
+  clone.style.transform = 'none';
+  clone.style.position = 'static';
+  await inlineImages(node, clone);
+
+  const fontCss = await loadFontCss();
+  const markup = new XMLSerializer().serializeToString(clone);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${EXPORT_WIDTH}" height="${height}" viewBox="0 0 ${EXPORT_WIDTH} ${height}"><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${fontCss.replace(/<\/style/gi, '<\\/style')}</style>${markup}</div></foreignObject></svg>`;
+  const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  try {
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = svgUrl;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = EXPORT_WIDTH * EXPORT_SCALE;
+    canvas.height = height * EXPORT_SCALE;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('PNG ক্যানভাস তৈরি করা যায়নি।');
+    context.scale(EXPORT_SCALE, EXPORT_SCALE);
+    context.drawImage(image, 0, 0, EXPORT_WIDTH, height);
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(
+      (result) => result ? resolve(result) : reject(new Error('PNG তৈরি করা যায়নি।')),
+      'image/png',
+    ));
+    return blob;
+  } finally {
+    URL.revokeObjectURL(svgUrl);
+  }
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
 
 export default function ArticleEpaper() {
   const { slug } = useParams();
+  const sheetRef = useRef(null);
+  const stageRef = useRef(null);
   const [article, setArticle] = useState(null);
   const [notFound, setNotFound] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [pngBlob, setPngBlob] = useState(null);
+  const [scale, setScale] = useState(1);
+  const [sheetHeight, setSheetHeight] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setArticle(null); setNotFound(false); setError(false);
-    api.get(`/news/${encodeURIComponent(slug)}`, { signal: controller.signal })
-      .then((res) => setArticle(res.data.article))
-      .catch((e) => {
-        if (e.code === 'ERR_CANCELED') return;
-        if (e.response?.status === 404) setNotFound(true);
-        else setError(true);
-      });
-    return () => controller.abort();
+  const fetchArticle = useCallback(async () => {
+    setError('');
+    setPngBlob(null);
+    try {
+      const response = await api.get(`/news/${encodeURIComponent(slug)}`);
+      setArticle(response.data.article);
+      setNotFound(false);
+      return response.data.article;
+    } catch (e) {
+      if (e.response?.status === 404) setNotFound(true);
+      else setError('ই-পেপার তৈরি করা যায়নি। আবার চেষ্টা করুন।');
+      return null;
+    }
   }, [slug]);
 
+  useEffect(() => { fetchArticle(); }, [fetchArticle]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    const sheet = sheetRef.current;
+    if (!stage || !sheet) return undefined;
+    const update = () => {
+      const width = stage.clientWidth || EXPORT_WIDTH;
+      setScale(Math.min(1, width / EXPORT_WIDTH));
+      setSheetHeight(sheet.scrollHeight);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(stage);
+    observer.observe(sheet);
+    return () => observer.disconnect();
+  }, [article]);
+
+  const makePng = useCallback(async (download = true) => {
+    setBusy(true);
+    setNotice('');
+    try {
+      const blob = await renderClippingPng(sheetRef.current);
+      setPngBlob(blob);
+      if (download) downloadBlob(blob, `khela-tv-epaper-${article?.slug || 'news'}.png`);
+      setNotice(download ? 'উচ্চ রেজল্যুশনের PNG তৈরি ও ডাউনলোড হয়েছে।' : 'PNG প্রস্তুত হয়েছে। এখন কপি করা যাবে।');
+      return blob;
+    } catch (e) {
+      setNotice(e.message || 'PNG তৈরি করা যায়নি।');
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }, [article?.slug]);
+
+  const regenerate = async () => {
+    setBusy(true);
+    setNotice('');
+    const latest = await fetchArticle();
+    if (!latest) { setBusy(false); return; }
+    try {
+      const blob = await renderClippingPng(sheetRef.current);
+      setPngBlob(blob);
+      downloadBlob(blob, `khela-tv-epaper-${latest.slug || 'news'}.png`);
+      setNotice('সর্বশেষ সংবাদ দিয়ে নতুন PNG তৈরি হয়েছে।');
+    } catch (e) {
+      setNotice(e.message || 'নতুন PNG তৈরি করা যায়নি।');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyImage = async () => {
+    if (!pngBlob) {
+      const blob = await makePng(false);
+      if (!blob) return;
+      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+        setNotice('এই ব্রাউজারে সরাসরি ছবি কপি সমর্থিত নয়। PNG ডাউনলোড করে ব্যবহার করুন।');
+        return;
+      }
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        setNotice('সম্পূর্ণ PNG ছবিটি ক্লিপবোর্ডে কপি হয়েছে।');
+      } catch {
+        setNotice('ক্লিপবোর্ড অনুমতি পাওয়া যায়নি। PNG ডাউনলোড করে ব্যবহার করুন।');
+      }
+      return;
+    }
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+      setNotice('এই ব্রাউজারে সরাসরি ছবি কপি সমর্থিত নয়। PNG ডাউনলোড করে ব্যবহার করুন।');
+      return;
+    }
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+      setNotice('সম্পূর্ণ PNG ছবিটি ক্লিপবোর্ডে কপি হয়েছে।');
+    } catch {
+      setNotice('ক্লিপবোর্ড অনুমতি পাওয়া যায়নি। PNG ডাউনলোড করে ব্যবহার করুন।');
+    }
+  };
+
   if (notFound) return <NotFound />;
-  if (error) return <p className="py-20 text-center text-red-600">ই-পেপার তৈরি করা যায়নি। আবার চেষ্টা করুন।</p>;
+  if (error && !article) return <p className="py-20 text-center text-red-600">{error}</p>;
   if (!article) return <div className="max-w-4xl mx-auto p-8 space-y-4"><div className="skeleton h-16" /><div className="skeleton h-72" /><div className="skeleton h-8" /><div className="skeleton h-4" /></div>;
 
-  const author = article.authorName || 'খেলা টিভি নিউজ ডেস্ক';
-  const designation = article.authorDesignation || '';
+  const author = [article.author?.firstName, article.author?.lastName].filter(Boolean).join(' ') || article.authorName || 'খেলা টিভি নিউজ ডেস্ক';
+  const designation = article.authorDesignation || article.author?.designation || '';
   const image = article.media?.type === 'image' && article.media.url ? asset(article.media.url) : '';
+  const published = fmtShort(article.publishedAt);
 
   return (
-    <main className="epaper-shell mx-auto my-6 px-4">
-      <div className="epaper-actions no-print">
+    <main className="epaper-generator mx-auto my-5 px-3 sm:px-5">
+      <div className="epaper-toolbar no-print">
         <Link to={`/news/${encodeURIComponent(article.slug)}`} className="btn-ghost"><i className="fa-solid fa-arrow-left" /> সংবাদে ফিরে যান</Link>
-        <button onClick={() => window.print()} className="btn-primary"><i className="fa-solid fa-print" /> প্রিন্ট / PDF</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => makePng(true)} disabled={busy} className="btn-primary"><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'PNG ডাউনলোড'}</button>
+          <button type="button" onClick={copyImage} disabled={busy} className="btn-ghost"><i className="fa-regular fa-copy" /> ছবি কপি</button>
+          <button type="button" onClick={regenerate} disabled={busy} className="btn-ghost"><i className="fa-solid fa-rotate" /> রিজেনারেট</button>
+        </div>
       </div>
-      <article className="epaper-sheet">
-        <header className="epaper-masthead">
-          <img src="/logo.png" alt="Khela TV" className="epaper-logo" />
-          <div className="epaper-date">{fmtDate(article.publishedAt, { hour: undefined, minute: undefined, hour12: undefined })}</div>
-        </header>
-        <div className="epaper-rule" />
-        {image && <figure className="epaper-hero"><img src={image} alt={article.title} />{article.media?.caption && <figcaption>{article.media.caption}</figcaption>}</figure>}
-        <h1 className="epaper-headline">{article.title}</h1>
-        {article.subtitle && <p className="epaper-subtitle">{article.subtitle}</p>}
-        <div className="epaper-byline">{author}{designation ? ` | ${designation}` : ''}</div>
-        <div className="epaper-body ql-snow"><div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: article.content || '' }} /></div>
-        <footer className="epaper-footer">খেলা টিভি • Khela TV</footer>
-      </article>
+      {notice && <p className="epaper-notice no-print" role="status">{notice}</p>}
+      <section className="epaper-preview-wrap" aria-label="সংবাদপত্রের ক্লিপিং প্রিভিউ">
+        <div className="epaper-preview-stage" ref={stageRef} style={{ height: sheetHeight ? `${sheetHeight * scale}px` : 'auto' }}>
+          <article className="epaper-sheet" ref={sheetRef} style={{ transform: `scale(${scale})` }}>
+            <header className="epaper-masthead">
+              <img src="/logo.png" alt="খেলা টিভি লোগো" className="epaper-logo" crossOrigin="anonymous" />
+              <div className="epaper-masthead-copy">
+                <div className="epaper-publication-line">বাংলা সংবাদ • ক্রীড়া ও সমসাময়িক</div>
+                <div className="epaper-publication-name">খেলা টিভি</div>
+                <div className="epaper-publication-tagline">সত্যের সঙ্গে, খেলার পাশে</div>
+              </div>
+              <div className="epaper-edition"><span>অনলাইন সংস্করণ</span><strong>{published}</strong></div>
+            </header>
+            <div className="epaper-divider" />
+            {image && <figure className="epaper-photo"><img src={image} alt={article.media?.caption || article.title} crossOrigin="anonymous" />{article.media?.caption && <figcaption>{article.media.caption}</figcaption>}</figure>}
+            <h1 className="epaper-headline">{article.title}</h1>
+            {article.subtitle && <p className="epaper-subtitle">{article.subtitle}</p>}
+            <div className="epaper-byline">
+              <span>প্রতিবেদন: {author}{designation ? `, ${designation}` : ''}</span>
+              <span>{published}</span>
+            </div>
+            <div className="epaper-body ql-snow">
+              <div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: article.content || '' }} />
+            </div>
+          </article>
+        </div>
+      </section>
     </main>
   );
 }
