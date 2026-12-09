@@ -6,14 +6,21 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 
 const today = () => new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
 
+const imageCache = new Map();
 function loadImage(src) {
-  return new Promise((resolve, reject) => {
+  if (imageCache.has(src)) return imageCache.get(src);
+  const pending = new Promise((resolve, reject) => {
     const img = new Image();
     if (/^https?:\/\//i.test(src) && !src.startsWith(window.location.origin)) img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('ছবি লোড করা যায়নি। ছবির URL বা CORS সেটিংস পরীক্ষা করুন।'));
+    img.onerror = () => {
+      imageCache.delete(src);
+      reject(new Error('ছবি লোড করা যায়নি। ছবির URL বা CORS সেটিংস পরীক্ষা করুন।'));
+    };
     img.src = src;
   });
+  imageCache.set(src, pending);
+  return pending;
 }
 function drawCover(ctx, img, x, y, w, h) {
   const scale = Math.max(w / img.width, h / img.height);
