@@ -13,6 +13,7 @@ function waitForImages(root) {
       img.addEventListener('load', resolve, { once: true });
       img.addEventListener('error', () => reject(new Error('একটি ছবি লোড হয়নি।')), { once: true });
     });
+    if (!img.naturalWidth) throw new Error('একটি ছবি লোড হয়নি।');
     if (img.decode) await img.decode().catch(() => {});
   }));
 }
@@ -193,6 +194,7 @@ export default function ArticleEpaper() {
     const latest = await fetchArticle();
     if (!latest) { setBusy(false); return; }
     try {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const blob = await renderClippingPng(sheetRef.current);
       setPngBlob(blob);
       downloadBlob(blob, `khela-tv-epaper-${latest.slug || 'news'}.png`);
