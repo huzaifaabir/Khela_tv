@@ -20,6 +20,8 @@ function loadImage(src) {
     img.src = src;
   });
   imageCache.set(src, pending);
+  // Keep the cache bounded so browsing many articles cannot retain unlimited images.
+  if (imageCache.size > 8) imageCache.delete(imageCache.keys().next().value);
   return pending;
 }
 function drawCover(ctx, img, x, y, w, h) {
