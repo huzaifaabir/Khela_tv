@@ -64,6 +64,7 @@ export default function Header() {
   const link = ({ isActive }) => `px-3 py-2 text-[15px] font-semibold whitespace-nowrap rounded-md transition ${isActive ? 'text-brand' : 'hover:text-brand'}`;
 
   return (
+    <>
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-night-card/95 backdrop-blur border-b border-slate-200 dark:border-night-line no-print">
       <div className="hidden md:block bg-ink text-slate-300 text-xs"><div className="max-w-7xl mx-auto px-4 py-1 flex justify-between"><span>{fmtShort(new Date())}</span><span>{settings?.site.tagline}</span></div></div>
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
@@ -135,5 +136,6 @@ export default function Header() {
           </>
         )}
       </AnimatePresence>, document.body)}
+    </>
   );
 }
