@@ -69,12 +69,17 @@ async function loadFontCss() {
   }
 }
 
+function getClippingHeight(node) {
+  const style = window.getComputedStyle(node);
+  return Math.ceil(node.scrollHeight + (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0));
+}
+
 async function renderClippingPng(node) {
   if (!node) throw new Error('নিউজ ক্লিপিং প্রস্তুত নয়।');
   if (document.fonts?.ready) await document.fonts.ready;
   await waitForImages(node);
 
-  const height = Math.ceil(node.scrollHeight);
+  const height = getClippingHeight(node);
   if (!height) throw new Error('নিউজ ক্লিপিংয়ের উচ্চতা নির্ধারণ করা যায়নি।');
 
   const clone = node.cloneNode(true);
@@ -162,7 +167,7 @@ export default function ArticleEpaper() {
     const update = () => {
       const width = stage.clientWidth || EXPORT_WIDTH;
       setScale(Math.min(1, width / EXPORT_WIDTH));
-      setSheetHeight(sheet.scrollHeight);
+      setSheetHeight(getClippingHeight(sheet));
     };
     update();
     const observer = new ResizeObserver(update);
