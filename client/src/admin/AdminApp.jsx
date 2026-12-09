@@ -12,6 +12,7 @@ const Categories = lazy(() => import('./Categories.jsx'));
 const Users = lazy(() => import('./Users.jsx'));
 const PhotoCardSettings = lazy(() => import('./PhotoCardSettings.jsx'));
 const Profile = lazy(() => import('./Profile.jsx'));
+const Epaper = lazy(() => import('./Epaper.jsx'));
 const SocialSettings = lazy(() => import('./Settings.jsx').then((m) => ({ default: m.SocialSettings })));
 const FooterSettings = lazy(() => import('./Settings.jsx').then((m) => ({ default: m.FooterSettings })));
 const EditorialSettings = lazy(() => import('./Settings.jsx').then((m) => ({ default: m.EditorialSettings })));
@@ -32,6 +33,7 @@ export default function AdminApp() {
         <Route path="news" element={<NewsList />} />
         <Route path="news/new" element={<NewsForm />} />
         <Route path="news/:id/edit" element={<NewsForm />} />
+        <Route path="epaper" element={<A><Epaper /></A>} />
         <Route path="preview/:id" element={<Preview />} />
         <Route path="categories" element={<A><Categories mode="cats" /></A>} />
         <Route path="subcategories" element={<A><Categories mode="subs" /></A>} />
