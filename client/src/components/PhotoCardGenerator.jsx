@@ -97,6 +97,9 @@ export default function PhotoCardGenerator({ article, onClose }) {
   const [fontSize, setFontSize] = useState(58), [bold, setBold] = useState(true);
   const [headlineColor, setHeadlineColor] = useState('#ffffff');
   const [busy, setBusy] = useState(false);
+  const [previewBlob, setPreviewBlob] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(false);
   const image = article.media?.type === 'image' ? asset(article.media.url) : '';
   const date = article.publishedAt ? new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(article.publishedAt)) : today();
   const logo = config?.logoUrl ? asset(config.logoUrl) : '/logo.png';
@@ -131,10 +134,34 @@ export default function PhotoCardGenerator({ article, onClose }) {
       fontSize, bold, color: headlineColor,
     });
   };
+  // The preview itself is rendered from this PNG. Copy, download and share reuse
+  // the exact same Blob so the exported image cannot differ from what is shown.
+  useEffect(() => {
+    let active = true;
+    let objectUrl = '';
+    setPreviewLoading(true);
+    setPreviewBlob(null);
+    setPreviewUrl('');
+    makeBlob().then((blob) => {
+      if (!active) return;
+      objectUrl = URL.createObjectURL(blob);
+      setPreviewBlob(blob);
+      setPreviewUrl(objectUrl);
+    }).catch((e) => {
+      if (active) toast.error(e.message || 'ফটোকার্ড প্রিভিউ তৈরি করা যায়নি');
+    }).finally(() => {
+      if (active) setPreviewLoading(false);
+    });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [config, image, logo, date, headline, fontSize, bold, headlineColor]);
   const copyImage = async () => {
     setBusy(true);
     try {
-      const blob = await makeBlob();
+      const blob = previewBlob;
+      if (!blob) throw new Error('ফটোকার্ড প্রস্তুত হচ্ছে, একটু অপেক্ষা করুন।');
       if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('এই ব্রাউজারে ছবি কপি সমর্থিত নয়। Chrome/Edge-এ HTTPS ব্যবহার করুন।');
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
       toast.success('ফটোকার্ডের ছবি কপি হয়েছে');
@@ -143,14 +170,15 @@ export default function PhotoCardGenerator({ article, onClose }) {
   };
   const download = async () => {
     setBusy(true);
-    try { saveBlob(await makeBlob(), 'khela-tv-photocard-' + article.slug + '.png'); toast.success('ফটোকার্ড ডাউনলোড শুরু হয়েছে'); }
+    try { if (!previewBlob) throw new Error('ফটোকার্ড প্রস্তুত হচ্ছে, একটু অপেক্ষা করুন।'); saveBlob(previewBlob, 'khela-tv-photocard-' + article.slug + '.png'); toast.success('ফটোকার্ড ডাউনলোড শুরু হয়েছে'); }
     catch (e) { toast.error(e.message || 'ডাউনলোড করা যায়নি'); }
     finally { setBusy(false); }
   };
   const share = async () => {
     setBusy(true);
     try {
-      const blob = await makeBlob();
+      const blob = previewBlob;
+      if (!blob) throw new Error('ফটোকার্ড প্রস্তুত হচ্ছে, একটু অপেক্ষা করুন।');
       const file = new File([blob], 'khela-tv-' + article.slug + '.png', { type: 'image/png' });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: article.title, text: article.title });
@@ -179,16 +207,10 @@ export default function PhotoCardGenerator({ article, onClose }) {
         </div>
         <div className="grid lg:grid-cols-[minmax(0,360px)_1fr] gap-5 items-start">
           <div className="mx-auto w-full max-w-[360px]">
-            <div
-              style={{ width: '360px', height: previewHeight + 'px', maxWidth: '100%', overflow: 'hidden', position: 'relative', boxSizing: 'border-box', background: bg ? 'center / cover no-repeat url("' + bg + '")' : 'linear-gradient(145deg,#07152b,#172b4d 55%,#7c182a)', color: '#fff', fontFamily }}>
-              <div style={{ position: 'absolute', left: (config.dateX ?? 50) + '%', top: (config.dateY ?? 5) + '%', transform: 'translate(-50%,-50%)', fontSize: (Math.max(8, (Number(config.dateFontSize) || 18) * scale)) + 'px', fontWeight: 700, whiteSpace: 'nowrap', color: config.dateColor || '#ffffff', cursor: 'default' }}>{date}</div>
-              <img src={image} crossOrigin="anonymous" alt="" style={{ position: 'absolute', left: '4%', top: '12%', width: '92%', height: '48%', objectFit: 'cover', border: (Math.max(1, 5 * scale)) + 'px solid #e11d48', borderRadius: (12 * scale) + 'px', boxSizing: 'border-box' }} />
-              <div style={{ position: 'absolute', left: (config.logoX ?? 82) + '%', top: (config.logoY ?? 13) + '%', transform: 'translate(-50%,-50%)', width: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', height: (Math.max(16, (Number(config.logoSize) || 100) * scale)) + 'px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible', cursor: 'default' }}>
-                <img src={logo} crossOrigin="anonymous" alt="Khela TV" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
-              </div>
-              <div style={{ position: 'absolute', left: '5%', right: '5%', top: '64%', bottom: '8%', overflow: 'hidden', padding: '0 3px', textAlign: 'center', fontSize: (fontSize * scale) + 'px', fontWeight: bold ? 800 : 500, lineHeight: 1.3, color: headlineColor }}>
-                <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{headline}</div>
-              </div>
+            <div style={{ width: '360px', maxWidth: '100%', height: previewHeight + 'px', overflow: 'hidden', background: '#0b1728', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {previewUrl
+                ? <img src={previewUrl} alt="ফটোকার্ড প্রিভিউ" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'fill' }} />
+                : <div className="flex flex-col items-center gap-3 text-white"><img src="/logo.png" className="w-14 h-14 animate-pulse" alt="Khela TV" /><div className="w-14 h-14 -mt-[68px] rounded-full border-2 border-brand border-t-transparent animate-spin" /><span className="text-xs mt-4">ফটোকার্ড তৈরি হচ্ছে…</span></div>}
             </div>
             <p className="meta text-center mt-2">প্রিভিউ · {width} × {height} px</p>
           </div>
@@ -204,9 +226,9 @@ export default function PhotoCardGenerator({ article, onClose }) {
               </label>
             </div>
             <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-200 dark:border-night-line">
-              <button className="btn-primary" disabled={busy} onClick={download}><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'ডাউনলোড'}</button>
-              <button className="btn bg-[#1877F2] text-white" disabled={busy} onClick={share}><i className="fa-solid fa-share-nodes" /> শেয়ার</button>
-              <button className="btn-ghost" disabled={busy} onClick={copyImage}><i className="fa-regular fa-copy" /> ছবি কপি</button>
+              <button className="btn-primary" disabled={busy || previewLoading || !previewBlob} onClick={download}><i className="fa-solid fa-download" /> {busy ? 'তৈরি হচ্ছে…' : 'ডাউনলোড'}</button>
+              <button className="btn bg-[#1877F2] text-white" disabled={busy || previewLoading || !previewBlob} onClick={share}><i className="fa-solid fa-share-nodes" /> শেয়ার</button>
+              <button className="btn-ghost" disabled={busy || previewLoading || !previewBlob} onClick={copyImage}><i className="fa-regular fa-copy" /> ছবি কপি</button>
             </div>
           </div>
         </div>
