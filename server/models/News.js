@@ -15,6 +15,12 @@ const s = new mongoose.Schema({
   views: { type: Number, default: 0 },
   isFeatured: { type: Boolean, default: false }, isBreaking: { type: Boolean, default: false },
   isDemo: { type: Boolean, default: false, index: true },
+  photoCard: {
+    headline: { type: String, trim: true, maxlength: 300 },
+    fontSize: { type: Number, min: 16, max: 180 },
+    bold: { type: Boolean, default: true },
+    updatedAt: { type: Date, default: null },
+  },
 }, { timestamps: true });
 s.index({ status: 1, publishedAt: -1 });
 s.index({ keywords: 1 });
