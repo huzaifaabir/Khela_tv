@@ -90,6 +90,33 @@ async function loadFontCss() {
   }
 }
 
+function compactNewspaperParagraphs(root) {
+  const body = root.querySelector('.newspaper-body');
+  if (!body) return;
+  const paragraphs = [...body.querySelectorAll('p')];
+  paragraphs.forEach((paragraph, index) => {
+    if (!paragraph.textContent.trim() && !paragraph.querySelector('img,video,iframe,svg')) {
+      paragraph.remove();
+      return;
+    }
+    const inline = document.createElement('span');
+    inline.innerHTML = paragraph.innerHTML;
+    inline.style.display = 'inline';
+    inline.style.margin = '0';
+    inline.style.padding = '0';
+    inline.style.fontSize = '13px';
+    inline.style.lineHeight = '1.05';
+    inline.style.fontWeight = '400';
+    paragraph.replaceWith(inline);
+    if (index < paragraphs.length - 1) inline.parentNode.insertBefore(document.createTextNode(' '), inline.nextSibling);
+  });
+  body.style.setProperty('font-size', '13px', 'important');
+  body.style.setProperty('line-height', '1.05', 'important');
+  body.style.setProperty('font-weight', '400', 'important');
+  body.style.setProperty('margin', '0', 'important');
+  body.style.setProperty('padding', '0', 'important');
+}
+
 function getClippingHeight(node) {
   const style = window.getComputedStyle(node);
   return Math.ceil(node.scrollHeight + (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0));
@@ -105,6 +132,7 @@ async function renderClippingPng(node) {
 
   const clone = node.cloneNode(true);
   copyComputedStyles(node, clone);
+  compactNewspaperParagraphs(clone);
   clone.style.width = `${EXPORT_WIDTH}px`;
   clone.style.minWidth = `${EXPORT_WIDTH}px`;
   clone.style.maxWidth = `${EXPORT_WIDTH}px`;
