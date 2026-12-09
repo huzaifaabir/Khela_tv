@@ -39,7 +39,8 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 .dark .ql-toolbar, .dark .ql-container { border-color: #243049 !important; }
 .dark .ql-toolbar .ql-stroke { stroke: #cbd5e1; } .dark .ql-toolbar .ql-fill { fill: #cbd5e1; } .dark .ql-toolbar .ql-picker { color: #cbd5e1; }
 .dark .ql-editor { color: #e2e8f0; }
-.editor-wrap .ql-editor { min-height: 360px; font-size: 1.05rem; line-height: 1.9; }
+.editor-wrap .ql-editor { min-height: 360px; font-size: 1.05rem; line-height: 1.55; }
+.editor-wrap .ql-editor p { margin: 0 !important; padding: 0 !important; }
 
 @media screen { .print-only-logo { display: none; } }
 @media print {
