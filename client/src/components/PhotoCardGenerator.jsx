@@ -225,11 +225,23 @@ export default function PhotoCardGenerator({ article, onClose }) {
           </div>
           <div className="space-y-4 min-w-0">
             <div className="space-y-3">
-              <div className="grid sm:grid-cols-2 gap-3">
-                <label className="text-sm font-semibold">হেডলাইন ফন্ট সাইজ<input className="input mt-1" type="number" min="16" max="180" value={fontSize} onChange={(e) => setFontSize(Math.max(16, Math.min(180, Number(e.target.value) || 58)))} /></label>
-              </div>
-              <button type="button" className={bold ? 'btn-primary !p-2' : 'btn-ghost !p-2'} onClick={() => setBold((v) => !v)}><i className="fa-solid fa-bold" /> Bold</button>
-              <label className="block text-sm font-semibold">হেডলাইন {canEditHeadline ? 'সম্পাদনা করুন (Enter দিয়ে নতুন লাইন)' : '(শুধু Admin/Super Admin সম্পাদনা করতে পারবেন)'}
+              {canEditHeadline ? (
+                <>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <label className="text-sm font-semibold">হেডলাইন ফন্ট সাইজ (px)
+                      <input className="input mt-1" type="number" min="16" max="180" value={fontSize} onChange={(e) => setFontSize(Math.max(16, Math.min(180, Number(e.target.value) || 58)))} />
+                    </label>
+                  </div>
+                  <button type="button" className={bold ? 'btn-primary !p-2' : 'btn-ghost !p-2'} onClick={() => setBold((v) => !v)} aria-pressed={bold}>
+                    <i className="fa-solid fa-bold" /> {bold ? 'Bold চালু' : 'Bold বন্ধ'}
+                  </button>
+                </>
+              ) : (
+                <p className="meta rounded-lg border border-slate-200 dark:border-night-line p-3">
+                  ফন্ট সাইজ ও Bold পরিবর্তন করার সুবিধা শুধু Admin ও Super Admin-এর জন্য।
+                </p>
+              )}
+              <label className="block text-sm font-semibold">হেডলাইন {canEditHeadline ? 'সম্পাদনা করুন (Enter দিয়ে নতুন লাইন)' : '(শুধু দেখার জন্য)'}
                 <textarea className="input mt-1" rows={4} value={headline} readOnly={!canEditHeadline} onChange={(e) => setHeadline(e.target.value)} placeholder="এখানে ফটোকার্ডের হেডলাইন লিখুন…" />
               </label>
             </div>
