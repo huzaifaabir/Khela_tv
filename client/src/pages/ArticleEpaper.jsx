@@ -6,7 +6,7 @@ import { fmtShort } from '../utils/format.js';
 import NotFound from './NotFound.jsx';
 import { useSite } from '../contexts/SiteContext.jsx';
 
-const EXPORT_WIDTH = 800;
+const EXPORT_WIDTH = 600;
 const EXPORT_SCALE = 2;
 
 function waitForImages(root) {
