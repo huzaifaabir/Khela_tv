@@ -7,6 +7,7 @@ const articleSchema = new mongoose.Schema({
   image: { type: String, default: '' },
   category: { type: String, default: '' },
   excerpt: { type: String, default: '' },
+  columnSpan: { type: Number, min: 1, max: 8, default: 2 },
   publishedAt: { type: Date, default: null },
 }, { _id: false });
 
