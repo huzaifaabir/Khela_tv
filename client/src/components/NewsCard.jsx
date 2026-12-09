@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { asset } from '../services/api.js';
 import { fmtDate, newsPath, catPath, bn } from '../utils/format.js';
 
 export function Thumb({ media, className = '', alt = '', priority = false }) {
   const src = media?.type === 'image' ? asset(media.thumbUrl || media.url) : media?.thumbUrl ? asset(media.thumbUrl) : '';
-  if (src) return <img src={src} alt={alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" className={`object-cover w-full h-full ${className}`} />;
+  if (src) return <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" className={`object-cover w-full h-full ${className}`} />;
   return (
     <div className={`w-full h-full bg-gradient-to-br from-brand to-slate-900 flex items-center justify-center text-white/80 ${className}`}>
       <i className={`fa-solid ${media?.type === 'video' ? 'fa-circle-play' : 'fa-futbol'} text-3xl`} />
@@ -18,10 +17,9 @@ const Tag = ({ c }) => c && (
 
 export default function NewsCard({ n, variant = 'card', index = 0 }) {
   const to = newsPath(n.slug);
-  const hover = { whileHover: { y: -3 }, transition: { duration: 0.2 } };
   if (variant === 'large')
     return (
-      <motion.div {...hover} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.12}} transition={{duration:.42,delay:Math.min(index*.045,.22)}} className="relative rounded-xl overflow-hidden group h-full min-h-[340px] sm:min-h-[380px] lg:min-h-[420px] shadow-card">
+      <div className="relative rounded-xl overflow-hidden group h-full min-h-[340px] sm:min-h-[380px] lg:min-h-[420px] shadow-card transition-transform duration-200 hover:-translate-y-1">
         <Link to={to} className="block h-full">
           <div className="absolute inset-0"><Thumb media={n.media} alt={n.title} priority className="group-hover:scale-105 transition duration-500" /></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
@@ -31,17 +29,17 @@ export default function NewsCard({ n, variant = 'card', index = 0 }) {
             <p className="text-xs mt-2 opacity-80">{fmtDate(n.publishedAt)}</p>
           </div>
         </Link>
-      </motion.div>
+      </div>
     );
   if (variant === 'row')
     return (
-      <motion.div initial={{opacity:0,x:12}} whileInView={{opacity:1,x:0}} viewport={{once:true,amount:.15}} transition={{duration:.32}}><Link to={to} className="flex gap-3 group">
+      <div><Link to={to} className="flex gap-3 group">
         <div className="w-24 h-20 sm:w-28 shrink-0 rounded-lg overflow-hidden"><Thumb media={n.media} alt={n.title} className="group-hover:scale-105 transition" /></div>
         <div className="min-w-0">
           <h3 className="font-semibold leading-snug line-clamp-2 group-hover:text-brand transition">{n.title}</h3>
           <p className="meta mt-1">{fmtDate(n.publishedAt)}</p>
         </div>
-      </Link></motion.div>
+      </Link></div>
     );
   if (variant === 'text')
     return (
@@ -51,7 +49,7 @@ export default function NewsCard({ n, variant = 'card', index = 0 }) {
       </Link>
     );
   return (
-    <motion.article {...hover} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.12}} transition={{duration:.42,delay:Math.min(index*.045,.22)}} className="card overflow-hidden group h-full flex flex-col">
+    <article className="card overflow-hidden group h-full flex flex-col">
       <Link to={to} className="block aspect-video overflow-hidden relative">
         <Thumb media={n.media} alt={n.title} className="group-hover:scale-105 transition duration-500" />
         {n.media?.type === 'video' && <span className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded"><i className="fa-solid fa-play" /> ভিডিও</span>}
@@ -62,7 +60,7 @@ export default function NewsCard({ n, variant = 'card', index = 0 }) {
         {n.excerpt && <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 line-clamp-2">{n.excerpt}</p>}
         <p className="meta mt-auto pt-3"><i className="fa-regular fa-clock" /> {fmtDate(n.publishedAt)}</p>
       </div>
-    </motion.article>
+    </article>
   );
 }
 export const CardSkeleton = () => (
