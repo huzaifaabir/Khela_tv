@@ -34,6 +34,9 @@ async function inlineImages(source, clone) {
   const copies = [...clone.querySelectorAll('img')];
   await Promise.all(copies.map(async (copy, index) => {
     const original = originals[index];
+    // Never let the browser select a remote srcset candidate during SVG rasterization.
+    copy.removeAttribute('srcset');
+    copy.removeAttribute('sizes');
     const url = original.currentSrc || original.src;
     if (!url || url.startsWith('data:')) {
       copy.src = url;
@@ -48,6 +51,28 @@ async function inlineImages(source, clone) {
     }
     copy.removeAttribute('srcset');
   }));
+}
+
+function sanitizeExportClone(clone) {
+  // Embedded players and plugin content can load cross-origin pixels into the export.
+  clone.querySelectorAll('iframe, video, audio, object, embed').forEach((node) => node.remove());
+
+  // SVG image/use references can bypass the normal <img> inlining step.
+  clone.querySelectorAll('svg image, svg use').forEach((node) => {
+    for (const attribute of ['href', 'xlink:href']) {
+      const value = node.getAttribute(attribute);
+      if (value && !value.startsWith('#') && !value.startsWith('data:')) {
+        node.removeAttribute(attribute);
+      }
+    }
+  });
+
+  // Remove external CSS resource URLs preserved in authored inline styles.
+  clone.querySelectorAll('[style]').forEach((node) => {
+    const style = node.getAttribute('style') || '';
+    const safeStyle = style.replace(/url\\(\\s*(['"]?)(?!data:|#)[^)]+\\)/gi, 'none');
+    if (safeStyle !== style) node.setAttribute('style', safeStyle);
+  });
 }
 
 function copyComputedStyles(source, clone) {
@@ -144,6 +169,7 @@ async function renderClippingPng(node) {
   if (!height) throw new Error('নিউজ ক্লিপিংয়ের উচ্চতা নির্ধারণ করা যায়নি।');
 
   const clone = node.cloneNode(true);
+  sanitizeExportClone(clone);
   copyComputedStyles(node, clone);
   compactNewspaperParagraphs(clone);
   clone.style.width = `${EXPORT_WIDTH}px`;
