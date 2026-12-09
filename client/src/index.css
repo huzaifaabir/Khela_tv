@@ -61,7 +61,7 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 /* Branded loading and subtle interface motion */
 .brand-loader{min-height:190px;display:flex;align-items:center;justify-content:center;padding:28px 16px;color:#64748b}
 .brand-loader-screen{min-height:58vh}.brand-loader-mark{position:relative;width:86px;height:86px;display:grid;place-items:center}
-.brand-loader-ring{position:absolute;inset:1px;border-radius:50%;border:3px solid rgba(212,16,28,.14);border-top-color:#D4101C;border-right-color:#D4101C}
+.brand-loader-ring{position:absolute;inset:1px;border-radius:50%;border:3px solid rgba(212,16,28,.14);border-top-color:#D4101C;border-right-color:#D4101C;animation:brand-loader-spin 1s linear infinite}@keyframes brand-loader-spin{to{transform:rotate(360deg)}}
 .brand-loader-logo{width:54px;height:54px;object-fit:contain}.card{transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
 .card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,23,42,.09)}
 button,a{-webkit-tap-highlight-color:transparent}
