@@ -24,9 +24,6 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
   const [contentBeforeAd, contentAfterAd] = showArticleAd ? splitContentForAd(a.content) : [a.content, ''];
   const toast = useToast();
   const [photoCardOpen, setPhotoCardOpen] = useState(false);
-  // Render serves crawler-readable, server-generated Open Graph tags for each article.
-  // Keep the public reading URL on Surge, but share the Render URL so Facebook/Messenger
-  // can read the article headline, description, and image before opening the link.
   const shareOrigin = (import.meta.env.VITE_SHARE_ORIGIN || 'https://khela-tv.onrender.com').replace(/\/+$/, '');
   const url = `${shareOrigin}${newsPath(a.slug)}`;
   const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success('লিংক কপি হয়েছে'); } catch { toast.error('কপি করা যায়নি'); } };
@@ -61,6 +58,7 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
           <a className="btn bg-[#1877F2] text-white" target="_blank" rel="noopener noreferrer" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}><i className="fa-brands fa-facebook-f" /> শেয়ার</a>
           <button onClick={copy} className="btn-ghost"><i className="fa-regular fa-copy" /> লিংক কপি</button>
           <button onClick={() => window.print()} className="btn-ghost"><i className="fa-solid fa-print" /> প্রিন্ট</button>
+          <Link to={`${newsPath(a.slug)}/epaper`} className="btn-ghost"><i className="fa-regular fa-newspaper" /> Epaper</Link>
         </div>
         {a.media?.url && (
           <figure className="mb-6">
