@@ -52,8 +52,12 @@ async function renderPng({ width, height, config, image, logo, date, headline, f
   const px = width * .04, py = height * .12, pw = width * .92, ph = height * .48;
   ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12 * scale); ctx.clip();
   drawCover(ctx, photo, px, py, pw, ph); ctx.restore();
-  ctx.strokeStyle = config.imageStrokeColor || '#e11d48'; ctx.lineWidth = Math.max(0, (Number(config.imageStrokeSize ?? 5)) * scale);
-  ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12 * scale); ctx.stroke();
+  const imageStrokeSize = Math.max(0, Number(config.imageStrokeSize ?? 5));
+  if (imageStrokeSize > 0) {
+    ctx.strokeStyle = config.imageStrokeColor || '#e11d48';
+    ctx.lineWidth = imageStrokeSize * scale;
+    ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12 * scale); ctx.stroke();
+  }
   ctx.fillStyle = config.dateColor || '#ffffff';
   ctx.font = '700 ' + (Math.max(10, Number(config.dateFontSize) || 18)) + 'px "Noto Serif Bengali", sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
