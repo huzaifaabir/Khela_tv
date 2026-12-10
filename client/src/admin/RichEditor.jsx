@@ -60,8 +60,8 @@ export default function RichEditor({ value, onChange }) {
         .replace(/\r\n?/g, '\n')
         .replace(/[\u00a0\u2007\u202f]/g, ' ')
         .replace(/[\u200b\u200c\u200d\ufeff]/g, '')
-        .split(/\n[\\t ]*\n+/)
-        .map((paragraph) => paragraph.replace(/\n+/g, ' ').replace(/[\\t ]+/g, ' ').trim())
+        .split(/\n[\t ]*\n+/)
+        .map((paragraph) => paragraph.replace(/\n+/g, ' ').replace(/[\t ]+/g, ' ').trim())
         .filter(Boolean)
         .join('\n\n');
 
