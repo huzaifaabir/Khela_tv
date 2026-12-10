@@ -9,4 +9,5 @@ const s = new mongoose.Schema({
   description: { type: String, default: '' }, order: { type: Number, default: 0, index: true },
   active: { type: Boolean, default: true }, subcategories: [sub],
 }, { timestamps: true });
+s.index({ active: 1, order: 1 });
 export default mongoose.model('Category', s);
