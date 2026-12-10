@@ -66,11 +66,25 @@ app.get('/sitemap.xml', async (_q, res) => {
 const dist = path.resolve(__dirname, '../client/dist');
 if (fs.existsSync(path.join(dist, 'index.html'))) {
   const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-  app.use(express.static(dist, { index: false, maxAge: '7d' }));
+  app.use(express.static(dist, {
+    index: false,
+    maxAge: '7d',
+    setHeaders(res, filePath) {
+      const relativePath = path.relative(dist, filePath);
+      const isHashedAsset = relativePath.split(path.sep)[0] === 'assets';
+      if (isHashedAsset) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (path.extname(filePath) === '.html') {
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=604800');
+      }
+    },
+  }));
   app.get('/news/:slug', async (req, res, next) => {
     try {
       const n = await News.findOne({ slug: req.params.slug, status: 'published', publishedAt: { $lte: new Date() } }).select('title subtitle excerpt media slug publishedAt authorName').lean();
-      if (!n) return res.type('html').send(html.replace('<!--SEO_TAGS-->', ''));
+      if (!n) return res.set('Cache-Control', 'no-cache, must-revalidate').type('html').send(html.replace('<!--SEO_TAGS-->', ''));
       const s = await getSettings();
       const pageOrigin = `${req.protocol}://${req.get('host')}`;
       const absoluteUrl = (value) => {
@@ -81,10 +95,10 @@ if (fs.existsSync(path.join(dist, 'index.html'))) {
       const img = absoluteUrl(image);
       const t = esc(n.title), d = esc(n.subtitle || n.excerpt), link = `${pageOrigin}/news/${encodeURIComponent(n.slug)}`;
       const tags = `<title>${t} | ${esc(s.site.siteName)}</title><meta name="description" content="${d}"><link rel="canonical" href="${link}"><meta property="og:type" content="article"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${esc(img)}"><meta property="og:image:secure_url" content="${esc(img)}"><meta property="og:image:alt" content="${t}"><meta property="og:url" content="${link}"><meta property="og:site_name" content="${esc(s.site.siteName)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:image" content="${esc(img)}">`;
-      res.type('html').send(html.replace('<!--SEO_TAGS-->', tags));
+      res.set('Cache-Control', 'no-cache, must-revalidate').type('html').send(html.replace('<!--SEO_TAGS-->', tags));
     } catch (e) { next(e); }
   });
-  app.get('*', (_q, res) => res.type('html').send(html.replace('<!--SEO_TAGS-->', '')));
+  app.get('*', (_q, res) => res.set('Cache-Control', 'no-cache, must-revalidate').type('html').send(html.replace('<!--SEO_TAGS-->', '')));
 }
 
 app.use((err, _req, res, _next) => {
