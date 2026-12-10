@@ -92,6 +92,8 @@ function sanitizeExportClone(clone) {
 function copyComputedStyles(source, clone) {
   const computed = window.getComputedStyle(source);
   for (const property of computed) {
+    // The source newspaper is intentionally hidden off-screen. Do not copy its
+    // inherited hidden visibility into the export clone, or html2canvas paints blank content.
     if (property === 'visibility') continue;
     const value = computed.getPropertyValue(property);
     // External CSS images can taint the canvas when the SVG is rasterized.
