@@ -61,7 +61,14 @@ export default function NewsForm() {
   if (!ready) return <Spinner />;
   return (
     <>
-      <PageHead title={id ? 'নিউজ সম্পাদনা' : 'নতুন নিউজ'}>{orig && <Badge status={orig.status} publishedAt={orig.publishedAt} />}</PageHead>
+      <PageHead title={id ? 'নিউজ সম্পাদনা' : 'নতুন নিউজ'}>
+        <div className="flex items-center gap-2">
+          {orig && <Badge status={orig.status} publishedAt={orig.publishedAt} />}
+          <button type="button" onClick={() => window.open('/admin/news/new', '_blank', 'noopener,noreferrer')} className="btn-primary">
+            <i className="fa-solid fa-plus" /> নতুন নিউজ
+          </button>
+        </div>
+      </PageHead>
       <div className="grid xl:grid-cols-[1fr_360px] gap-6">
         <div className="space-y-4 min-w-0">
           <div className="card p-4 space-y-4">
