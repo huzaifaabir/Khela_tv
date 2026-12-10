@@ -10,6 +10,10 @@ import { asset } from '../services/api.js';
 import { useSite } from '../contexts/SiteContext.jsx';
 import { fmtDate, catPath, newsPath, bn } from '../utils/format.js';
 
+function normalizeNewsHtml(html = '') {
+  return String(html).replace(/&nbsp;|&#160;|&#x0*a0;|\\u00a0/gi, ' ');
+}
+
 function splitContentForAd(html = '') {
   const matches = Array.from(html.matchAll(/<\/p\s*>/gi));
   if (!matches.length) return [html, ''];
@@ -67,7 +71,7 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
             {a.media.caption && <figcaption className="meta mt-2 text-center">{a.media.caption}</figcaption>}
           </figure>
         )}
-        <div className="ql-snow min-w-0 max-w-full"><div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: contentBeforeAd }} />{showArticleAd && <AdSlot position="article-inline" className="my-6 no-print" />}{showArticleAd && contentAfterAd && <div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: contentAfterAd }} />}</div>
+        <div className="ql-snow min-w-0 max-w-full"><div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: normalizeNewsHtml(contentBeforeAd) }} />{showArticleAd && <AdSlot position="article-inline" className="my-6 no-print" />}{showArticleAd && contentAfterAd && <div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: normalizeNewsHtml(contentAfterAd) }} />}</div>
         {a.keywords?.length > 0 && <div className="flex gap-2 flex-wrap mt-8">{a.keywords.map((k) => <Link key={k} to={`/search?q=${encodeURIComponent(k)}`} className="text-xs px-3 py-1 rounded-full bg-slate-200 dark:bg-night-line hover:bg-brand hover:text-white transition">#{k}</Link>)}</div>}
         {a.media?.type === 'image' && !preview && <div className="mt-5 no-print"><button onClick={() => setPhotoCardOpen((v) => !v)} className="btn-primary"><i className="fa-solid fa-panorama" /> ফটোকার্ড তৈরি করুন</button></div>}
         {photoCardOpen && <Suspense fallback={null}><PhotoCardGenerator article={a} onClose={() => setPhotoCardOpen(false)} /></Suspense>}
