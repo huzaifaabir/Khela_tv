@@ -64,7 +64,7 @@ export default function NewsForm() {
       <PageHead title={id ? 'নিউজ সম্পাদনা' : 'নতুন নিউজ'}>
         <div className="flex items-center gap-2">
           {orig && <Badge status={orig.status} publishedAt={orig.publishedAt} />}
-          <button type="button" onClick={() => window.open('/admin/news/new', '_blank', 'noopener,noreferrer')} className="btn-primary">
+          <button type="button" onClick={() => nav('/admin/news/new')} className="btn-primary">
             <i className="fa-solid fa-plus" /> নতুন নিউজ
           </button>
         </div>
