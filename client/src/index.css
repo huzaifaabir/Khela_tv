@@ -26,7 +26,7 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 .ticker-track:hover { animation-play-state: paused; }
 
 /* Article body (Quill output) */
-.article-body.ql-editor { padding: 0; height: auto; overflow: visible; font-size: 1.15rem; line-height: 1.75; font-family: inherit; }
+.article-body.ql-editor { padding: 0; height: auto; overflow: visible; font-size: 1.05rem; line-height: 1.7; font-family: inherit; }
 .article-body p { margin: 0 0 1em; }
 .article-body p:last-child { margin-bottom: 0; }
 .article-body img { max-width: 100%; height: auto; border-radius: .75rem; margin: 1.2rem auto; display: block; }
