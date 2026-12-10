@@ -38,9 +38,9 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
     mainEntityOfPage: url, keywords: (a.keywords || []).join(', '),
   };
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 grid gap-8 lg:grid-cols-[1fr_320px]">
+    <div className="max-w-7xl mx-auto px-4 py-6 grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       {!preview && <SEO title={a.title} description={a.subtitle || a.excerpt} image={a.media?.type === 'image' ? a.media.url : undefined} path={newsPath(a.slug)} type="article" jsonLd={ld} />}
-      <article className="min-w-0 print-article">
+      <article className="min-w-0 max-w-full print-article">
         <div className="print-only-logo" aria-hidden="true"><img src="/logo.png" alt="Khela.tv" /></div>
         <nav className="meta mb-3 flex gap-2 items-center flex-wrap no-print">
           <Link to="/" className="hover:text-brand">হোম</Link> <i className="fa-solid fa-angle-right text-[9px]" />
@@ -67,7 +67,7 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
             {a.media.caption && <figcaption className="meta mt-2 text-center">{a.media.caption}</figcaption>}
           </figure>
         )}
-        <div className="ql-snow"><div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: contentBeforeAd }} />{showArticleAd && <AdSlot position="article-inline" className="my-6 no-print" />}{showArticleAd && contentAfterAd && <div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: contentAfterAd }} />}</div>
+        <div className="ql-snow min-w-0 max-w-full"><div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: contentBeforeAd }} />{showArticleAd && <AdSlot position="article-inline" className="my-6 no-print" />}{showArticleAd && contentAfterAd && <div className="ql-editor article-body" dangerouslySetInnerHTML={{ __html: contentAfterAd }} />}</div>
         {a.keywords?.length > 0 && <div className="flex gap-2 flex-wrap mt-8">{a.keywords.map((k) => <Link key={k} to={`/search?q=${encodeURIComponent(k)}`} className="text-xs px-3 py-1 rounded-full bg-slate-200 dark:bg-night-line hover:bg-brand hover:text-white transition">#{k}</Link>)}</div>}
         {a.media?.type === 'image' && !preview && <div className="mt-5 no-print"><button onClick={() => setPhotoCardOpen((v) => !v)} className="btn-primary"><i className="fa-solid fa-panorama" /> ফটোকার্ড তৈরি করুন</button></div>}
         {photoCardOpen && <Suspense fallback={null}><PhotoCardGenerator article={a} onClose={() => setPhotoCardOpen(false)} /></Suspense>}
