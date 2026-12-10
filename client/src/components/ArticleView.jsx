@@ -11,7 +11,7 @@ import { useSite } from '../contexts/SiteContext.jsx';
 import { fmtDate, catPath, newsPath, bn } from '../utils/format.js';
 
 function normalizeNewsHtml(html = '') {
-  return String(html).replace(/&nbsp;|&#160;|&#x0*a0;|\\u00a0/gi, ' ');
+  return String(html).replace(/&nbsp;|&#160;|&#x0*a0;|\u00a0/gi, ' ');
 }
 
 function splitContentForAd(html = '') {
