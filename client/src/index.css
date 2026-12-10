@@ -27,7 +27,7 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 
 /* Article body (Quill output) */
 .article-body.ql-editor { padding: 0; height: auto; overflow: visible; font-size: 1.15rem; line-height: 1.75; font-family: inherit; }
-.article-body p { margin: 0; }
+.article-body p { margin: 0 0 1em; }
 .article-body p:last-child { margin-bottom: 0; }
 .article-body img { max-width: 100%; height: auto; border-radius: .75rem; margin: 1.2rem auto; display: block; }
 .article-body iframe.ql-video { width: 100%; aspect-ratio: 16/9; height: auto; border-radius: .75rem; }
@@ -41,8 +41,9 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 .dark .ql-toolbar, .dark .ql-container { border-color: #243049 !important; }
 .dark .ql-toolbar .ql-stroke { stroke: #cbd5e1; } .dark .ql-toolbar .ql-fill { fill: #cbd5e1; } .dark .ql-toolbar .ql-picker { color: #cbd5e1; }
 .dark .ql-editor { color: #e2e8f0; }
-.editor-wrap .ql-editor { min-height: 360px; font-size: 1.05rem; line-height: 1.25 !important; }
-.editor-wrap .ql-editor p { margin: 0 !important; padding: 0 !important; line-height: 1.25 !important; }
+.editor-wrap .ql-editor { min-height: 360px; font-size: 1.05rem; line-height: 1.7 !important; }
+.editor-wrap .ql-editor p { margin: 0 0 1em !important; padding: 0 !important; line-height: 1.7 !important; }
+.editor-wrap .ql-editor p:last-child { margin-bottom: 0 !important; }
 
 @media screen { .print-only-logo { display: none; } }
 @media print {
