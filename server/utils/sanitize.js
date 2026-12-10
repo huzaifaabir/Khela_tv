@@ -1,7 +1,10 @@
 import sanitizeHtml from 'sanitize-html';
 const color = [/^#[0-9a-f]{3,8}$/i, /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/i];
 export const cleanHtml = (html = '') =>
-  sanitizeHtml(String(html), {
+  sanitizeHtml(String(html)
+    // Editors and rich-text paste sources may encode ordinary spaces as NBSP.
+    // Normalize them so browsers can wrap Bangla news text naturally.
+    .replace(/&nbsp;|&#160;|&#x0*a0;|\u00a0/gi, ' '), {
     allowedTags: ['p','br','strong','b','em','i','u','s','h2','h3','h4','blockquote','ul','ol','li','a','img','hr','span','iframe','pre','code'],
     allowedAttributes: {
       '*': ['class'], a: ['href', 'target', 'rel'], img: ['src', 'alt'],
