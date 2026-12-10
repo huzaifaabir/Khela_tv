@@ -26,4 +26,8 @@ s.index({ status: 1, publishedAt: -1 });
 s.index({ keywords: 1 });
 s.index({ category: 1, status: 1, publishedAt: -1 });
 s.index({ status: 1, views: -1, publishedAt: -1 });
+// Match the public homepage's filtered, newest-first lists without scanning all published news.
+s.index({ status: 1, isBreaking: 1, publishedAt: -1 });
+s.index({ status: 1, isFeatured: 1, publishedAt: -1 });
+s.index({ status: 1, 'media.type': 1, publishedAt: -1 });
 export default mongoose.model('News', s);
