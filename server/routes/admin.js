@@ -15,7 +15,7 @@ import ActivityLog from '../models/ActivityLog.js';
 import { auth, adminOnly, superOnly } from '../middleware/auth.js';
 import { cleanHtml, plain } from '../utils/sanitize.js';
 import { makeSlug, uniqueSlug } from '../utils/slug.js';
-import { getSettings } from '../utils/settings.js';
+import { getSettings, invalidateSettingsCache } from '../utils/settings.js';
 
 async function uploadToImageKit(buffer, fileName, folder = '/khela-tv') {
   const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
@@ -421,6 +421,7 @@ r.put('/settings/:key', adminOnly, async (req, res) => {
   if (!fn) return bad(res, 'অবৈধ সেটিংস', 404);
   const value = fn(req.body.value ?? {});
   await Setting.findOneAndUpdate({ key: req.params.key }, { value }, { upsert: true });
+  invalidateSettingsCache();
   log(req.user, 'সেটিংস আপডেট', req.params.key);
   res.json(value);
 });
