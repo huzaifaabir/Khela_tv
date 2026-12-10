@@ -29,12 +29,12 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
+      scriptSrc: ["'self'", 'https://apis.google.com'],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://fonts.maateen.me'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://fonts.maateen.me', 'data:'],
       imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
       mediaSrc: ["'self'", 'blob:', 'https:'],
-      frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
+      frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://accounts.google.com', 'https://*.firebaseapp.com'],
       connectSrc: ["'self'", 'https://*.googleapis.com', 'https://*.firebaseapp.com'],
       objectSrc: ["'none'"],
     },
