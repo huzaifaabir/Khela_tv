@@ -42,40 +42,6 @@ export default function RichEditor({ value, onChange }) {
     },
   }), []); // eslint-disable-line
 
-  // Normalize pasted news text: keep blank-line paragraph breaks, remove
-  // clipboard NBSP/zero-width characters, and avoid Quill creating extra blocks.
-  useEffect(() => {
-    const root = ref.current?.getEditor().root;
-    if (!root) return;
-    const onPaste = (e) => {
-      const image = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/'));
-      if (image) { e.preventDefault(); e.stopPropagation(); insertImage(image); return; }
-
-      const raw = e.clipboardData?.getData('text/plain');
-      if (!raw) return;
-      e.preventDefault();
-      e.stopPropagation();
-
-      const text = raw
-        .replace(/\r\n?/g, '\n')
-        .replace(/[\u00a0\u2007\u202f]/g, ' ')
-        .replace(/[\u200b\u200c\u200d\ufeff]/g, '')
-        .split(/\n[\t ]*\n+/)
-        .map((paragraph) => paragraph.replace(/\n+/g, ' ').replace(/[\t ]+/g, ' ').trim())
-        .filter(Boolean)
-        .join('\n\n');
-
-      const q = ref.current.getEditor();
-      const range = q.getSelection(true) || { index: Math.max(0, q.getLength() - 1), length: 0 };
-      if (!text) return;
-      if (range.length) q.deleteText(range.index, range.length, 'user');
-      q.insertText(range.index, text, 'user');
-      q.setSelection(range.index + text.length, 0, 'silent');
-    };
-    root.addEventListener('paste', onPaste, true);
-    return () => root.removeEventListener('paste', onPaste, true);
-  }, []); // eslint-disable-line
-
   return (
     <div className="editor-wrap bg-white dark:bg-night rounded-lg">
       <style>{`.ql-divider::after{content:'—';font-weight:700}`}</style>
