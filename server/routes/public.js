@@ -82,7 +82,7 @@ r.get('/search', async (req, res) => {
   const catIds = cats.filter((c) => rx.test(c.name)).map((c) => c._id);
   const subIds = cats.flatMap((c) => c.subcategories.filter((s) => rx.test(s.name)).map((s) => s._id));
   const q = { ...pub(), $or: [{ title: rx }, { subtitle: rx }, { keywords: rx }, { authorName: rx }, { category: { $in: catIds } }, { subcategory: { $in: subIds } }] };
-  res.json(await paged(q, page, 12));
+  res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30').json(await paged(q, page, 12));
 });
 
 r.get('/news/:slug', async (req, res) => {
