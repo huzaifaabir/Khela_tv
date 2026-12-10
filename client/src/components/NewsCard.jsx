@@ -4,7 +4,7 @@ import { fmtDate, newsPath, catPath, bn } from '../utils/format.js';
 
 export function Thumb({ media, className = '', alt = '', priority = false }) {
   const src = media?.type === 'image' ? asset(media.thumbUrl || media.url) : media?.thumbUrl ? asset(media.thumbUrl) : '';
-  if (src) return <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" className={`object-cover w-full h-full ${className}`} />;
+  if (src) return <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : "auto"} decoding="async" className={`object-cover w-full h-full ${className}`} />;
   return (
     <div className={`w-full h-full bg-gradient-to-br from-brand to-slate-900 flex items-center justify-center text-white/80 ${className}`}>
       <i className={`fa-solid ${media?.type === 'video' ? 'fa-circle-play' : 'fa-futbol'} text-3xl`} />
@@ -24,7 +24,7 @@ export default function NewsCard({ n, variant = 'card', index = 0 }) {
           <div className="absolute inset-0"><Thumb media={n.media} alt={n.title} priority className="group-hover:scale-105 transition duration-500" /></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
           <div className="absolute bottom-0 p-4 sm:p-6 text-white">
-            <Tag c={n.category} />
+            <span className="inline-block bg-brand text-white text-[11px] font-bold px-2 py-0.5 rounded">{n.category?.name}</span>
             <h2 className="mt-2 text-xl sm:text-3xl font-bold leading-snug line-clamp-3">{n.title}</h2>
             <p className="text-xs mt-2 opacity-80">{fmtDate(n.publishedAt)}</p>
           </div>
