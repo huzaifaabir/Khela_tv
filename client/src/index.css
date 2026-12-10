@@ -37,6 +37,10 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 .article-body h2, .article-body h3, .article-body h4 { font-weight: 700; margin: 1.4rem 0 .6rem; }
 .dark .ql-snow .ql-editor.article-body { color: #e2e8f0; }
 .ql-editor hr { border: 0; border-top: 1px solid #94a3b8; margin: 1rem 0; }
+/* Keep Quill article content inside the article grid column, beside the sidebar. */
+.article-body.ql-editor { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow-wrap: anywhere; }
+.ql-snow { min-width: 0; max-width: 100%; }
+
 /* Quill editor (admin) in dark mode */
 .dark .ql-toolbar, .dark .ql-container { border-color: #243049 !important; }
 .dark .ql-toolbar .ql-stroke { stroke: #cbd5e1; } .dark .ql-toolbar .ql-fill { fill: #cbd5e1; } .dark .ql-toolbar .ql-picker { color: #cbd5e1; }
