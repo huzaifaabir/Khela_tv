@@ -26,7 +26,14 @@ export default function NewsForm() {
 
   useEffect(() => { api.get('/admin/categories').then((r) => setCats(r.data.filter((c) => c.active))); }, []);
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setOrig(null);
+      setF({ ...EMPTY, authorDesignation: profile.designation || '' });
+      setReady(true);
+      setDel(false);
+      return;
+    }
+    setReady(false);
     api.get(`/admin/news/${id}`).then(({ data: n }) => {
       setOrig(n);
       setF({ title: n.title, subtitle: n.subtitle || '', slug: n.slug, content: n.content, category: n.category._id, subcategory: n.subcategory || '', keywords: n.keywords || [], media: n.media || null, authorDesignation: n.authorDesignation || '', isFeatured: n.isFeatured, isBreaking: n.isBreaking });
