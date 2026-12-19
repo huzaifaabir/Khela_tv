@@ -5,14 +5,15 @@ export const cleanHtml = (html = '') =>
     // Editors and rich-text paste sources may encode ordinary spaces as NBSP.
     // Normalize them so browsers can wrap Bangla news text naturally.
     .replace(/&nbsp;|&#160;|&#x0*a0;|\u00a0/gi, ' '), {
-    allowedTags: ['p','br','strong','b','em','i','u','s','h2','h3','h4','blockquote','ul','ol','li','a','img','hr','span','iframe','pre','code'],
+    allowedTags: ['p','div','br','strong','b','em','i','u','s','h2','h3','h4','blockquote','ul','ol','li','a','img','hr','span','iframe','pre','code'],
     allowedAttributes: {
-      '*': ['class'], a: ['href', 'target', 'rel'], img: ['src', 'alt'],
-      iframe: ['src', 'width', 'height', 'allowfullscreen', 'frameborder'], span: ['style'], p: ['style'],
+      '*': ['class'], a: ['href', 'target', 'rel'], img: ['src', 'alt', 'loading'],
+      iframe: ['src', 'width', 'height', 'allowfullscreen', 'frameborder', 'allow', 'loading', 'title', 'referrerpolicy'],
+      span: ['style'], p: ['style'], div: ['class'],
     },
     allowedStyles: { '*': { color, 'background-color': color } },
     allowedSchemes: ['http', 'https', 'mailto'],
-    allowedIframeHostnames: ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com'],
+    allowedIframeHostnames: ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'www.facebook.com', 'web.facebook.com'],
     transformTags: { a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer nofollow', target: '_blank' }) },
   });
 export const plain = (s = '', max = 300) => sanitizeHtml(String(s), { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, ' ').trim().slice(0, max);

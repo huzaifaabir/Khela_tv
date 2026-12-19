@@ -207,7 +207,10 @@ async function payload(body, user, isNew) {
     status: isAdmin(user) ? (body.status === 'published' ? 'published' : 'draft') : (body.status === 'draft' ? 'draft' : 'pending'),
     publishedAt: null,
   };
-  if (p.status === 'published') p.publishedAt = new Date();
+  if (p.status === 'published') {
+    const requested = body.scheduledAt ? new Date(body.scheduledAt) : null;
+    p.publishedAt = requested && Number.isFinite(requested.getTime()) && requested.getTime() > Date.now() ? requested : new Date();
+  }
   p.media = safeUrl(body.media?.url)
     ? { type: body.media.type === 'video' ? 'video' : 'image', url: body.media.url, thumbUrl: safeUrl(body.media.thumbUrl), caption: plain(body.media.caption, 300) }
     : undefined;
@@ -249,7 +252,12 @@ r.put('/news/:id', async (req, res) => {
   if (!n) return bad(res, 'পাওয়া যায়নি বা অনুমতি নেই', 404);
   if (req.user.role === 'correspondent' && n.status === 'published') return bad(res, 'প্রকাশিত সংবাদ প্রতিনিধি সম্পাদনা করতে পারবেন না।', 403);
   const p = await payload(req.body, req.user, false);
-  p.publishedAt = p.status === 'published' ? (n.status === 'published' && n.publishedAt ? n.publishedAt : new Date()) : null;
+  if (p.status === 'published') {
+    if (req.body.scheduledAt) {
+      const requested = new Date(req.body.scheduledAt);
+      p.publishedAt = Number.isFinite(requested.getTime()) && requested.getTime() > Date.now() ? requested : new Date();
+    } else p.publishedAt = n.status === 'published' && n.publishedAt && n.publishedAt <= new Date() ? n.publishedAt : new Date();
+  } else p.publishedAt = null;
   if (req.body.slug && makeSlug(req.body.slug) !== n.slug) p.slug = await uniqueSlug(News, makeSlug(req.body.slug), n._id);
   if (!isAdmin(req.user)) { p.isFeatured = n.isFeatured; p.isBreaking = n.isBreaking; }
   n.set(p);
@@ -296,18 +304,37 @@ r.delete('/news/:id', async (req, res) => {
 /* ---------- Stats ---------- */
 r.get('/stats', async (req, res) => {
   const o = own(req.user), now = new Date();
-  const [published, draft, pending, categories, users, views, recent, top, activity, totalNews] = await Promise.all([
-    News.countDocuments({ ...o, status: 'published' }),
-    News.countDocuments({ ...o, status: 'draft' }),
-    News.countDocuments({ ...o, status: 'pending' }),
+  const sevenDaysAgo = new Date(now.getTime() - 6 * 86400000);
+  const thirtyDaysAgo = new Date(now.getTime() - 29 * 86400000);
+  const [published, draft, pending, categories, users, views, recent, top, activity, totalNews, dailyStats, reporterPerformance] = await Promise.all([
+    News.countDocuments({ ...o, status: 'published' }), News.countDocuments({ ...o, status: 'draft' }), News.countDocuments({ ...o, status: 'pending' }),
     Category.countDocuments(), isSuper(req.user) ? User.countDocuments() : 0,
     News.aggregate([{ $match: o.author ? { author: o.author } : {} }, { $group: { _id: null, v: { $sum: '$views' } } }]),
     News.find(o).select('title status publishedAt views authorName').sort({ updatedAt: -1 }).limit(8).lean(),
-    News.find(o).select('title views').sort({ views: -1 }).limit(5).lean(),
+    News.find({ ...o, status: 'published', publishedAt: { $lte: now } }).select('title views').sort({ views: -1 }).limit(5).lean(),
     isAdmin(req.user) ? ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean() : ActivityLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(10).lean(),
     News.countDocuments(o),
+    News.aggregate([
+      { $match: { ...o, status: 'published', publishedAt: { $gte: sevenDaysAgo, $lte: now } } },
+      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$publishedAt', timezone: 'Asia/Dhaka' } }, posts: { $sum: 1 }, views: { $sum: '$views' } } },
+      { $sort: { _id: 1 } },
+    ]),
+    isAdmin(req.user) ? News.aggregate([
+      { $match: { status: 'published', publishedAt: { $gte: thirtyDaysAgo, $lte: now }, author: { $ne: null } } },
+      { $group: { _id: '$author', name: { $first: '$authorName' }, posts: { $sum: 1 }, views: { $sum: '$views' } } },
+      { $sort: { posts: -1, views: -1 } }, { $limit: 10 },
+    ]) : Promise.resolve([]),
   ]);
-  res.json({ published, draft, pending, categories, users, totalNews, totalViews: views[0]?.v || 0, recent, top, activity });
+  res.json({ published, draft, pending, categories, users, totalNews, totalViews: views[0]?.v || 0, recent, top, activity, dailyStats, reporterPerformance });
+});
+r.get('/calendar', adminOnly, async (req, res) => {
+  const month = /^\d{4}-\d{2}$/.test(String(req.query.month || '')) ? String(req.query.month) : new Date().toISOString().slice(0, 7);
+  const [year, mon] = month.split('-').map(Number);
+  const start = new Date(Date.UTC(year, mon - 1, 1) - 6 * 60 * 60 * 1000);
+  const end = new Date(Date.UTC(year, mon, 1) - 6 * 60 * 60 * 1000);
+  const items = await News.find({ status: 'published', publishedAt: { $gte: start, $lt: end } })
+    .select('title slug status publishedAt authorName views').sort({ publishedAt: 1 }).lean();
+  res.json({ month, items });
 });
 
 /* ---------- Correspondent statistics (admin) ---------- */

@@ -7,7 +7,8 @@ import MediaUploader from './MediaUploader.jsx';
 import RichEditor from './RichEditor.jsx';
 import { Spinner, PageHead, Field, Toggle, Badge, Confirm } from './ui.jsx';
 
-const EMPTY = { title: '', subtitle: '', slug: '', content: '', category: '', subcategory: '', keywords: [], media: null, authorDesignation: '', isFeatured: false, isBreaking: false };
+const toLocalDateTime = (value) => { if (!value || new Date(value) <= new Date()) return ''; const d = new Date(value); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const EMPTY = { title: '', subtitle: '', slug: '', content: '', category: '', subcategory: '', keywords: [], media: null, authorDesignation: '', isFeatured: false, isBreaking: false, scheduledAt: '' };
 
 export default function NewsForm() {
   const { id } = useParams();
@@ -36,7 +37,7 @@ export default function NewsForm() {
     setReady(false);
     api.get(`/admin/news/${id}`).then(({ data: n }) => {
       setOrig(n);
-      setF({ title: n.title, subtitle: n.subtitle || '', slug: n.slug, content: n.content, category: n.category._id, subcategory: n.subcategory || '', keywords: n.keywords || [], media: n.media || null, authorDesignation: n.authorDesignation || '', isFeatured: n.isFeatured, isBreaking: n.isBreaking });
+      setF({ title: n.title, subtitle: n.subtitle || '', slug: n.slug, content: n.content, category: n.category._id, subcategory: n.subcategory || '', keywords: n.keywords || [], media: n.media || null, authorDesignation: n.authorDesignation || '', isFeatured: n.isFeatured, isBreaking: n.isBreaking, scheduledAt: toLocalDateTime(n.publishedAt) });
       setReady(true);
     }).catch(() => { toast.error('নিউজ পাওয়া যায়নি'); nav('/admin/news'); });
   }, [id]); // eslint-disable-line
@@ -49,10 +50,11 @@ export default function NewsForm() {
     if (!f.category) { toast.error('ক্যাটাগরি নির্বাচন করুন'); return null; }
     setBusy(true);
     try {
-      const body = { ...f, status };
+      const scheduledAt = isAdmin && status === 'published' && f.scheduledAt ? new Date(f.scheduledAt).toISOString() : null;
+      const body = { ...f, status, scheduledAt };
       const { data } = id ? await api.put(`/admin/news/${id}`, body) : await api.post('/admin/news', body);
       setOrig(data);
-      if (!quiet) toast.success(status === 'published' ? 'প্রকাশিত হয়েছে' : status === 'pending' ? 'রিভিউর জন্য জমা হয়েছে' : 'ড্রাফট সংরক্ষিত');
+      if (!quiet) toast.success(status === 'published' && scheduledAt && new Date(scheduledAt) > new Date() ? 'নির্ধারিত সময়ে প্রকাশের জন্য সংরক্ষিত' : status === 'published' ? 'প্রকাশিত হয়েছে' : status === 'pending' ? 'রিভিউর জন্য জমা হয়েছে' : 'ড্রাফট সংরক্ষিত');
       if (!id) nav(`/admin/news/${data._id}/edit`, { replace: true });
       setBusy(false);
       return data;
@@ -88,7 +90,8 @@ export default function NewsForm() {
         <div className="space-y-4">
           <div className="card p-4 space-y-3">
             <h3 className="font-bold">প্রকাশনা</h3>
-            {isAdmin ? <button disabled={busy} onClick={publishNow} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> {isLive ? 'আপডেট করুন' : 'প্রকাশ করুন'}</button> : <button disabled={busy} onClick={submitForReview} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> Submit for Review</button>}
+            {isAdmin && <Field label="প্রকাশের তারিখ ও সময়" hint="খালি রাখলে সঙ্গে সঙ্গে প্রকাশ হবে। নির্ধারিত সময়ে সার্ভার নিজে থেকেই নিউজ প্রকাশ করবে।"><input className="input" type="datetime-local" value={f.scheduledAt || ''} onChange={(e) => set('scheduledAt', e.target.value)} /></Field>}
+            {isAdmin ? <button disabled={busy} onClick={publishNow} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> {f.scheduledAt && new Date(f.scheduledAt) > new Date() ? 'সময়সূচি করে প্রকাশ' : isLive ? 'আপডেট করুন' : 'প্রকাশ করুন'}</button> : <button disabled={busy} onClick={submitForReview} className="btn-primary w-full"><i className="fa-solid fa-paper-plane" /> Submit for Review</button>}
             <div className="grid grid-cols-2 gap-2">
               <button disabled={busy || isLive} onClick={() => save('draft', null)} className="btn-ghost"><i className="fa-regular fa-floppy-disk" /> ড্রাফট</button>
               <button disabled={busy} onClick={preview} className="btn-ghost"><i className="fa-solid fa-eye" /> প্রিভিউ</button>

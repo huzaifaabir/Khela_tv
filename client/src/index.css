@@ -26,6 +26,14 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 .ticker-track:hover { animation-play-state: paused; }
 
 /* Article body (Quill output) */
+.article-body .ql-image-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px;margin:1.2rem 0;align-items:start}
+.article-body .ql-image-columns img{width:100%;height:auto;display:block;object-fit:cover;margin:0;border-radius:.65rem}
+.article-body iframe{display:block;width:100%;max-width:100%;aspect-ratio:16/9;height:auto;border:0;border-radius:.75rem;margin:1.25rem auto}
+.article-body .ql-font-kalpurush,.ql-font-kalpurush{font-family:'Kalpurush','Noto Serif Bengali',serif}
+.article-body .ql-font-noto,.ql-font-noto{font-family:'Noto Serif Bengali',serif}
+.article-body .ql-font-serif,.ql-font-serif{font-family:Georgia,serif}
+.article-body .ql-font-sans,.ql-font-sans{font-family:Arial,sans-serif}
+
 .article-body.ql-editor { padding: 0; height: auto; overflow: visible; font-size: 1.15rem; line-height: 1.75; font-family: inherit; }
 .article-body p { margin: 0 0 1em; }
 .article-body p:last-child { margin-bottom: 0; }

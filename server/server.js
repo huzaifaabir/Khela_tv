@@ -42,7 +42,7 @@ app.use(helmet({
       fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://fonts.maateen.me', 'https://ik.imagekit.io', 'data:'],
       imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
       mediaSrc: ["'self'", 'blob:', 'https:'],
-      frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://accounts.google.com', 'https://*.firebaseapp.com'],
+      frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://www.facebook.com', 'https://web.facebook.com', 'https://accounts.google.com', 'https://*.firebaseapp.com'],
       connectSrc: ["'self'", 'https://*.googleapis.com', 'https://*.firebaseapp.com', 'https://ik.imagekit.io'],
       objectSrc: ["'none'"],
     },
