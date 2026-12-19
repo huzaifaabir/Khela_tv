@@ -129,10 +129,10 @@ export default function PhotoCardGenerator({ article, onClose }) {
     api.get('/settings', { params: { _photocardRefresh: Date.now() }, headers: { 'Cache-Control': 'no-cache' } }).then(({ data }) => {
       const c = data.photoCard || {};
       setConfig(c);
-      if (!article.photoCard) {
-        setFontSize(Number(c.headlineFontSize) || 58);
-        setBold(c.headlineBold !== false);
-      }
+      // The Admin Panel font size is the single source of truth for every photo card,
+      // including articles that already have a saved per-article photoCard config.
+      setFontSize(Number(c.headlineFontSize) || 58);
+      if (!article.photoCard) setBold(c.headlineBold !== false);
     }).catch((e) => toast.error(errMsg(e)));
   }, []);
   useEffect(() => {
