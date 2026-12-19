@@ -17,7 +17,7 @@ if(!Quill.imports['formats/imageColumns']){
 if(!Quill.imports['formats/embedFrame']){
  class EmbedFrame extends BlockEmbed{
   static create(src){const node=super.create();node.setAttribute('src',src);node.setAttribute('title','সংবাদ ভিডিও');node.setAttribute('loading','lazy');node.setAttribute('allowfullscreen','true');node.setAttribute('referrerpolicy','strict-origin-when-cross-origin');node.setAttribute('allow','autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share');return node;}
-  static value(node){return node.getAttribute('src);}
+  static value(node){return node.getAttribute('src');}
  }
  EmbedFrame.blotName='embedFrame';EmbedFrame.tagName='iframe';EmbedFrame.className='ql-embed-frame';Quill.register(EmbedFrame);
 }
