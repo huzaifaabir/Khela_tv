@@ -11,7 +11,7 @@ export const cleanHtml = (html = '') =>
       iframe: ['src', 'width', 'height', 'allowfullscreen', 'frameborder', 'allow', 'loading', 'title', 'referrerpolicy'],
       span: ['style'], p: ['style'], div: ['class'],
     },
-    allowedStyles: { '*': { color, 'background-color': color }, img: { width: [/^(?:[1-9]\\d?|100)%$/], height: [/^auto$/], 'max-width': [/^100%$/] } },
+    allowedStyles: { '*': { color, 'background-color': color }, img: { width: [/^(?:[1-9]\d?|100)%$/], height: [/^auto$/], 'max-width': [/^100%$/] } },
     allowedSchemes: ['http', 'https', 'mailto'],
     allowedIframeHostnames: ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'www.facebook.com', 'web.facebook.com'],
     transformTags: { a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer nofollow', target: '_blank' }) },
