@@ -40,12 +40,22 @@ export default function RichEditor({value,onChange}){
  const modules=useMemo(()=>({toolbar:{container:[
   [{header:[2,3,4,false]},{size:['small',false,'large','huge']}],[{font:['serif','sans','kalpurush','noto']}],
   ['bold','italic','underline','strike'],[{color:[]},{background:[]}],[{align:[]}],[{list:'ordered'},{list:'bullet'}],
-  ['blockquote','link','image','video','columns','embed','divider'],['clean']],
+  ['blockquote','link','image','video','columns','embed','imageSize','divider'],['clean']],
   handlers:{
    image(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>i.files[0]&&insertImage(i.files[0]);i.click();},
    video:insertEmbed,
    columns(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.onchange=()=>i.files?.length&&insertColumns(Array.from(i.files));i.click();},
    embed:insertEmbed,
+   imageSize(){
+    const q=ref.current.getEditor(),range=q.getSelection(true);if(!range)return toast.error('আগে একটি ছবি নির্বাচন করুন');
+    const [blot]=q.getLeaf(range.index);const node=blot?.domNode?.tagName==='IMG'?blot.domNode:blot?.domNode?.querySelector?.('img');
+    if(!node)return toast.error('ছবিটি নির্বাচন করে আবার চেষ্টা করুন');
+    const current=Math.round((node.getBoundingClientRect().width/(node.parentElement?.getBoundingClientRect().width||node.getBoundingClientRect().width))*100);
+    const answer=prompt('ছবির প্রস্থ কত শতাংশ হবে? (২৫, ৫০, ৭৫ অথবা ১০০)',String(Math.min(100,Math.max(10,current))));
+    if(answer===null)return;const width=Number(String(answer).replace('%','').trim());
+    if(!Number.isFinite(width)||width<10||width>100)return toast.error('১০ থেকে ১০০-এর মধ্যে শতাংশ দিন');
+    node.style.width=width+'%';node.style.maxWidth='100%';node.style.height='auto';q.update('user');
+   },
    divider(){const q=ref.current.getEditor();q.insertEmbed(q.getSelection(true)?.index??q.getLength(),'divider',true,'user');},
   }}}),[]); // eslint-disable-line
  return <div className="editor-wrap bg-white dark:bg-night rounded-lg">
