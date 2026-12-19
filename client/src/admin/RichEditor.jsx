@@ -67,9 +67,10 @@ export default function RichEditor({value,onChange}){
   const move=event=>{
    if(!drag||!selected)return;
    const horizontal=drag.dir.includes('e')?1:drag.dir.includes('w')?-1:0;
-   if(!horizontal)return;
+   const vertical=drag.dir.includes('s')?1:drag.dir.includes('n')?-1:0;
+   const delta=horizontal?(event.clientX-drag.x)*horizontal:(event.clientY-drag.y)*vertical*drag.ratio;
    const editorWidth=editor.clientWidth||container.clientWidth;
-   const next=Math.max(40,Math.min(editorWidth,drag.width+(event.clientX-drag.x)*horizontal));
+   const next=Math.max(40,Math.min(editorWidth,drag.width+delta));
    const percent=Math.max(5,Math.min(100,next/editorWidth*100));
    selected.style.width=percent.toFixed(2)+'%';
    selected.style.maxWidth='100%';selected.style.height='auto';
