@@ -5,7 +5,8 @@ import {uploadFile} from './uploadFile.js';
 import {asset,errMsg} from '../services/api.js';
 import {useToast} from '../components/Toast.jsx';
 const BlockEmbed=Quill.import('blots/block/embed');
-const Font=Quill.import('formats/font');Font.whitelist=['serif','sans','kalpurush','noto'];Quill.register(Font,true);\nconst SizeStyle=Quill.import('attributors/style/size');SizeStyle.whitelist=['12px','14px','16px','18px','20px','22px','24px','28px','32px','36px'];Quill.register(SizeStyle,true);
+const Font=Quill.import('formats/font');Font.whitelist=['serif','sans','kalpurush','noto'];Quill.register(Font,true);
+const SizeStyle=Quill.import('attributors/style/size');SizeStyle.whitelist=['12px','14px','16px','18px','20px','22px','24px','28px','32px','36px'];Quill.register(SizeStyle,true);
 if(!Quill.imports['formats/divider']){class Divider extends BlockEmbed{}Divider.blotName='divider';Divider.tagName='hr';Quill.register(Divider);}
 if(!Quill.imports['formats/imageColumns']){
  class ImageColumns extends BlockEmbed{
@@ -60,7 +61,7 @@ export default function RichEditor({value,onChange}){
    const handle=event.target.closest('.image-transform-handle');if(!handle||!selected)return;
    event.preventDefault();event.stopPropagation();
    const rect=selected.getBoundingClientRect(),dir=handle.dataset.dir;
-   drag={x:event.clientX,width:rect.width,dir};
+   drag={x:event.clientX,y:event.clientY,width:rect.width,ratio:rect.width/Math.max(1,rect.height),dir};
    document.body.style.userSelect='none';
   };
   const move=event=>{
