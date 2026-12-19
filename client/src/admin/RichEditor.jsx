@@ -1,4 +1,4 @@
-import {useMemo,useRef} from 'react';
+import {useEffect,useMemo,useRef} from 'react';
 import ReactQuill,{Quill} from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import {uploadFile} from './uploadFile.js';
@@ -34,33 +34,80 @@ function getEmbedUrl(input){
 }
 export default function RichEditor({value,onChange}){
  const ref=useRef(),toast=useToast();
+ useEffect(()=>{
+  const quill=ref.current?.getEditor();if(!quill)return;
+  const editor=quill.root,container=quill.container;
+  container.style.position='relative';
+  const overlay=document.createElement('div');
+  overlay.className='image-transform-overlay';
+  overlay.innerHTML=['nw','n','ne','e','se','s','sw','w'].map(dir=>'<span class="image-transform-handle '+dir+'" data-dir="'+dir+'"></span>').join('');
+  overlay.hidden=true;container.appendChild(overlay);
+  let selected=null,drag=null;
+  const place=()=>{
+   if(!selected||!selected.isConnected){overlay.hidden=true;selected=null;return;}
+   const ir=selected.getBoundingClientRect(),cr=container.getBoundingClientRect();
+   overlay.style.left=(ir.left-cr.left+container.scrollLeft)+'px';
+   overlay.style.top=(ir.top-cr.top+container.scrollTop)+'px';
+   overlay.style.width=ir.width+'px';overlay.style.height=ir.height+'px';overlay.hidden=false;
+  };
+  const selectImage=event=>{
+   const img=event.target.closest('img');
+   if(!img||!editor.contains(img)||img.closest('.ql-image-columns')){selected=null;overlay.hidden=true;return;}
+   selected=img;place();
+   const blot=Quill.find(img);if(blot){const index=quill.getIndex(blot);quill.setSelection(index,1,'silent');}
+  };
+  const begin=event=>{
+   const handle=event.target.closest('.image-transform-handle');if(!handle||!selected)return;
+   event.preventDefault();event.stopPropagation();
+   const rect=selected.getBoundingClientRect(),dir=handle.dataset.dir;
+   drag={x:event.clientX,width:rect.width,dir};
+   document.body.style.userSelect='none';
+  };
+  const move=event=>{
+   if(!drag||!selected)return;
+   const horizontal=drag.dir.includes('e')?1:drag.dir.includes('w')?-1:0;
+   if(!horizontal)return;
+   const editorWidth=editor.clientWidth||container.clientWidth;
+   const next=Math.max(40,Math.min(editorWidth,drag.width+(event.clientX-drag.x)*horizontal));
+   const percent=Math.max(5,Math.min(100,next/editorWidth*100));
+   selected.style.width=percent.toFixed(2)+'%';
+   selected.style.maxWidth='100%';selected.style.height='auto';
+   place();
+  };
+  const finish=()=>{
+   if(!drag)return;drag=null;document.body.style.userSelect='';
+   quill.update('user');place();
+  };
+  const scroll=()=>{if(selected)place();};
+  editor.addEventListener('click',selectImage);
+  overlay.addEventListener('mousedown',begin);
+  window.addEventListener('mousemove',move);window.addEventListener('mouseup',finish);
+  container.addEventListener('scroll',scroll);window.addEventListener('resize',scroll);
+  return ()=>{
+   editor.removeEventListener('click',selectImage);overlay.removeEventListener('mousedown',begin);
+   window.removeEventListener('mousemove',move);window.removeEventListener('mouseup',finish);
+   container.removeEventListener('scroll',scroll);window.removeEventListener('resize',scroll);
+   overlay.remove();document.body.style.userSelect='';
+  };
+ },[]);
+
  const insertImage=async file=>{const q=ref.current.getEditor(),pos=q.getSelection(true)?.index??q.getLength();try{const r=await uploadFile(file);q.insertEmbed(pos,'image',asset(r.url),'user');q.setSelection(pos+1);}catch(e){toast.error(errMsg(e));}};
  const insertColumns=async files=>{const q=ref.current.getEditor(),pos=q.getSelection(true)?.index??q.getLength();if(files.length<2)return toast.error('কমপক্ষে ২টি ছবি নির্বাচন করুন');try{const urls=await Promise.all(files.slice(0,3).map(async file=>asset((await uploadFile(file)).url)));q.insertEmbed(pos,'imageColumns',urls,'user');q.setSelection(pos+1);}catch(e){toast.error(errMsg(e));}};
  const insertEmbed=()=>{const raw=prompt('YouTube / Facebook Embed URL অথবা iframe code পেস্ট করুন');if(!raw)return;const src=getEmbedUrl(raw);if(!src)return toast.error('শুধু YouTube অথবা Facebook-এর বৈধ Embed URL / iframe ব্যবহার করুন');const q=ref.current.getEditor(),pos=q.getSelection(true)?.index??q.getLength();q.insertEmbed(pos,'embedFrame',src,'user');q.setSelection(pos+1);};
  const modules=useMemo(()=>({toolbar:{container:[
   [{header:[2,3,4,false]},{size:SizeStyle.whitelist}],[{font:['serif','sans','kalpurush','noto']}],
   ['bold','italic','underline','strike'],[{color:[]},{background:[]}],[{align:[]}],[{list:'ordered'},{list:'bullet'}],
-  ['blockquote','link','image','video','columns','embed','imageSize','divider'],['clean']],
+  ['blockquote','link','image','video','columns','embed','divider'],['clean']],
   handlers:{
    image(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>i.files[0]&&insertImage(i.files[0]);i.click();},
    video:insertEmbed,
    columns(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.onchange=()=>i.files?.length&&insertColumns(Array.from(i.files));i.click();},
    embed:insertEmbed,
-   imageSize(){
-    const q=ref.current.getEditor(),range=q.getSelection(true);if(!range)return toast.error('আগে একটি ছবি নির্বাচন করুন');
-    const [blot]=q.getLeaf(range.index);const node=blot?.domNode?.tagName==='IMG'?blot.domNode:blot?.domNode?.querySelector?.('img');
-    if(!node)return toast.error('ছবিটি নির্বাচন করে আবার চেষ্টা করুন');
-    const current=Math.round((node.getBoundingClientRect().width/(node.parentElement?.getBoundingClientRect().width||node.getBoundingClientRect().width))*100);
-    const answer=prompt('ছবির প্রস্থ কত শতাংশ হবে? (২৫, ৫০, ৭৫ অথবা ১০০)',String(Math.min(100,Math.max(10,current))));
-    if(answer===null)return;const width=Number(String(answer).replace('%','').trim());
-    if(!Number.isFinite(width)||width<10||width>100)return toast.error('১০ থেকে ১০০-এর মধ্যে শতাংশ দিন');
-    node.setAttribute('width',width+'%');node.style.width=width+'%';node.style.maxWidth='100%';node.style.height='auto';q.update('user');
-   },
    divider(){const q=ref.current.getEditor();q.insertEmbed(q.getSelection(true)?.index??q.getLength(),'divider',true,'user');},
   }}}),[]); // eslint-disable-line
  return <div className="editor-wrap bg-white dark:bg-night rounded-lg">
-  <style>{`.ql-divider::after{content:'—';font-weight:700}.ql-toolbar button.ql-columns::after{content:'▥';font-size:17px}.ql-toolbar button.ql-embed::after{content:'▶';font-size:13px}.ql-toolbar button.ql-imageSize::after{content:'ছবির মাপ';font-size:10px;font-weight:700}.ql-picker.ql-size .ql-picker-label[data-value="12px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="12px"]::before{content:'12px'}.ql-picker.ql-size .ql-picker-label[data-value="14px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="14px"]::before{content:'14px'}.ql-picker.ql-size .ql-picker-label[data-value="16px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="16px"]::before{content:'16px'}.ql-picker.ql-size .ql-picker-label[data-value="18px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="18px"]::before{content:'18px'}.ql-picker.ql-size .ql-picker-label[data-value="20px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="20px"]::before{content:'20px'}.ql-picker.ql-size .ql-picker-label[data-value="22px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="22px"]::before{content:'22px'}.ql-picker.ql-size .ql-picker-label[data-value="24px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="24px"]::before{content:'24px'}.ql-picker.ql-size .ql-picker-label[data-value="28px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="28px"]::before{content:'28px'}.ql-picker.ql-size .ql-picker-label[data-value="32px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="32px"]::before{content:'32px'}.ql-picker.ql-size .ql-picker-label[data-value="36px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="36px"]::before{content:'36px'}.ql-toolbar button.ql-imageSize{width:58px!important}.ql-font-kalpurush{font-family:'Kalpurush','Noto Serif Bengali',serif}.ql-font-noto{font-family:'Noto Serif Bengali',serif}.ql-font-serif{font-family:Georgia,serif}.ql-font-sans{font-family:Arial,sans-serif}.ql-picker.ql-font .ql-picker-label[data-value="kalpurush"]::before,.ql-picker.ql-font .ql-picker-item[data-value="kalpurush"]::before{content:'Kalpurush'}.ql-picker.ql-font .ql-picker-label[data-value="noto"]::before,.ql-picker.ql-font .ql-picker-item[data-value="noto"]::before{content:'Noto Bengali'}`}</style>
+  <style>{`.ql-divider::after{content:'—';font-weight:700}.ql-toolbar button.ql-columns::after{content:'▥';font-size:17px}.ql-toolbar button.ql-embed::after{content:'▶';font-size:13px}.ql-picker.ql-size .ql-picker-label[data-value="12px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="12px"]::before{content:'12px'}.ql-picker.ql-size .ql-picker-label[data-value="14px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="14px"]::before{content:'14px'}.ql-picker.ql-size .ql-picker-label[data-value="16px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="16px"]::before{content:'16px'}.ql-picker.ql-size .ql-picker-label[data-value="18px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="18px"]::before{content:'18px'}.ql-picker.ql-size .ql-picker-label[data-value="20px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="20px"]::before{content:'20px'}.ql-picker.ql-size .ql-picker-label[data-value="22px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="22px"]::before{content:'22px'}.ql-picker.ql-size .ql-picker-label[data-value="24px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="24px"]::before{content:'24px'}.ql-picker.ql-size .ql-picker-label[data-value="28px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="28px"]::before{content:'28px'}.ql-picker.ql-size .ql-picker-label[data-value="32px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="32px"]::before{content:'32px'}.ql-picker.ql-size .ql-picker-label[data-value="36px"]::before,.ql-picker.ql-size .ql-picker-item[data-value="36px"]::before{content:'36px'}.ql-font-kalpurush{font-family:'Kalpurush','Noto Serif Bengali',serif}.ql-font-noto{font-family:'Noto Serif Bengali',serif}.ql-font-serif{font-family:Georgia,serif}.ql-font-sans{font-family:Arial,sans-serif}.ql-picker.ql-font .ql-picker-label[data-value="kalpurush"]::before,.ql-picker.ql-font .ql-picker-item[data-value="kalpurush"]::before{content:'Kalpurush'}.ql-picker.ql-font .ql-picker-label[data-value="noto"]::before,.ql-picker.ql-font .ql-picker-item[data-value="noto"]::before{content:'Noto Bengali'}`}</style>
   <ReactQuill ref={ref} theme="snow" value={value} onChange={onChange} modules={modules} formats={['header','size','font','bold','italic','underline','strike','color','background','align','list','bullet','blockquote','link','image','video','divider','imageColumns','embedFrame']} placeholder="বিস্তারিত লিখুন…"/>
-  <p className="meta px-3 pb-2">ছবি কলাম: একসঙ্গে ২–৩টি ছবি নির্বাচন করুন। Embed: YouTube অথবা Facebook-এর iframe code / embed URL দিন।</p>
+  <p className="meta px-3 pb-2">ছবির ওপর ক্লিক করে চারপাশের হ্যান্ডেল মাউস দিয়ে টেনে আকার পরিবর্তন করুন। ছবি কলাম: একসঙ্গে ২–৩টি ছবি নির্বাচন করুন। Embed: YouTube অথবা Facebook-এর iframe code / embed URL দিন।</p>
  </div>;
 }
