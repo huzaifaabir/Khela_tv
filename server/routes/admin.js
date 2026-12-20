@@ -221,7 +221,14 @@ async function payload(body, user, isNew) {
 }
 r.get('/news', async (req, res) => {
   const page = Math.max(1, +req.query.page || 1), limit = 15;
-  const baseQ = req.user.role === 'correspondent' ? { $or: [{ status: 'published' }, { author: req.user._id }] } : {};
+  const baseQ = { deletedAt: null, ...(req.user.role === 'correspondent' ? { $or: [{ status: 'published' }, { author: req.user._id }] } : {}) };
+  if (req.query.trash === 'true') {
+    if (!isAdmin(req.user)) return bad(res, 'ট্র্যাশ দেখার অনুমতি নেই', 403);
+    const tq = { deletedAt: { $ne: null } };
+    if (req.query.q) tq.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\const baseQ = req.user.role === 'correspondent' ? { $or: [{ status: 'published' }, { author: req.user._id }] } : {};'), 'i');
+    const [items, total] = await Promise.all([News.find(tq).select('-content').sort({ deletedAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(), News.countDocuments(tq)]);
+    return res.json({ items, total, allTotal: total, page, pages: Math.ceil(total / limit) });
+  }
   const q = { ...baseQ };
   if (['draft', 'pending', 'published'].includes(req.query.status)) q.status = req.query.status; // 'all' intentionally leaves status unfiltered.
   if (req.query.author && isAdmin(req.user) && oid(req.query.author)) q.author = req.query.author;
@@ -337,12 +344,12 @@ r.post('/news/bulk', async (req, res) => {
   if (!['publish', 'delete'].includes(action)) return bad(res, 'অবৈধ অ্যাকশন');
   if (action === 'publish' && !isAdmin(req.user)) return bad(res, 'নিউজ প্রকাশের অনুমতি নেই', 403);
 
-  const filter = { _id: { $in: ids }, ...own(req.user) };
+  const filter = { _id: { $in: ids }, deletedAt: null, ...own(req.user) };
   const items = await News.find(filter);
   if (action === 'delete') {
     if (!items.length) return bad(res, 'নির্বাচিত নিউজ পাওয়া যায়নি', 404);
-    await News.deleteMany({ _id: { $in: items.map((n) => n._id) } });
-    log(req.user, 'একাধিক খবর মুছেছেন', `${items.length}টি নিউজ`);
+    await News.updateMany({ _id: { $in: items.map((n) => n._id) } }, { $set: { deletedAt: new Date(), isBreaking: false, breakingUntil: null } });
+    log(req.user, 'একাধিক খবর ট্র্যাশে পাঠিয়েছেন', `${items.length}টি নিউজ`);
     return res.json({ ok: true, affected: items.length, skipped: ids.length - items.length });
   }
 
@@ -379,9 +386,25 @@ r.patch('/news/:id/status', adminOnly, async (req, res) => {
   res.json(n);
 });
 r.delete('/news/:id', async (req, res) => {
-  const n = await News.findOneAndDelete({ _id: oid(req.params.id), ...own(req.user) });
+  const n = await News.findOne({ _id: oid(req.params.id), deletedAt: null, ...own(req.user) });
   if (!n) return bad(res, 'পাওয়া যায়নি', 404);
-  log(req.user, 'খবর মুছেছেন', n.title);
+  n.deletedAt = new Date();
+  n.isBreaking = false; n.breakingUntil = null;
+  await n.save();
+  log(req.user, 'খবর ট্র্যাশে পাঠিয়েছেন', n.title);
+  res.json({ ok: true });
+});
+r.patch('/news/:id/restore', adminOnly, async (req, res) => {
+  const n = await News.findOne({ _id: oid(req.params.id), deletedAt: { $ne: null } });
+  if (!n) return bad(res, 'ট্র্যাশে নিউজটি পাওয়া যায়নি', 404);
+  n.deletedAt = null; await n.save();
+  log(req.user, 'ট্র্যাশ থেকে নিউজ ফিরিয়েছেন', n.title);
+  res.json({ ok: true });
+});
+r.delete('/news/:id/permanent', adminOnly, async (req, res) => {
+  const n = await News.findOneAndDelete({ _id: oid(req.params.id), deletedAt: { $ne: null } });
+  if (!n) return bad(res, 'ট্র্যাশে নিউজটি পাওয়া যায়নি', 404);
+  log(req.user, 'নিউজ স্থায়ীভাবে মুছেছেন', n.title);
   res.json({ ok: true });
 });
 
