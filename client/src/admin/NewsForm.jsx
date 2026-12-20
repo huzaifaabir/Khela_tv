@@ -32,6 +32,7 @@ export default function NewsForm() {
   useEffect(() => { api.get('/admin/categories').then((r) => setCats(r.data.filter((c) => c.active))); }, []);
   useEffect(() => {
     if (!id) {
+      draftIdRef.current = null;
       setOrig(null);
       setF({ ...EMPTY, authorDesignation: profile.designation || '' });
       setReady(true);
@@ -39,6 +40,7 @@ export default function NewsForm() {
       return;
     }
     setReady(false);
+    draftIdRef.current = id;
     api.get(`/admin/news/${id}`).then(({ data: n }) => {
       setOrig(n);
       setF({ title: n.title, subtitle: n.subtitle || '', slug: n.slug, content: n.content, category: n.category?._id || '', subcategory: n.subcategory || '', keywords: n.keywords || [], media: n.media || null, authorDesignation: n.authorDesignation || '', isFeatured: n.isFeatured, isBreaking: n.isBreaking, scheduledAt: toLocalDateTime(n.publishedAt) });
@@ -52,17 +54,21 @@ export default function NewsForm() {
     if (!ready || orig?.status === 'published') return undefined;
     const hasText = Boolean(f.title.trim() || f.content.replace(/<[^>]*>/g, '').trim());
     if (!hasText) return undefined;
-    const snapshot = { ...f, id: id || undefined };
+    const snapshot = { ...f, id: draftIdRef.current || id || undefined };
     const persist = () => {
-      if (autoSaveInFlight.current) return;
+      if (autoSaveRequest.current) return autoSaveRequest.current;
       autoSaveInFlight.current = true;
-      api.post('/admin/news/autosave', snapshot)
+      const request = api.post('/admin/news/autosave', snapshot)
         .then(({ data }) => {
+          draftIdRef.current = data._id;
           setOrig(data);
           if (!id) nav(`/admin/news/${data._id}/edit`, { replace: true });
+          return data;
         })
-        .catch((e) => toast.error(errMsg(e) || 'স্বয়ংক্রিয় ড্রাফট সংরক্ষণ হয়নি'))
-        .finally(() => { autoSaveInFlight.current = false; });
+        .catch((e) => { toast.error(errMsg(e) || 'স্বয়ংক্রিয় ড্রাফট সংরক্ষণ হয়নি'); throw e; })
+        .finally(() => { autoSaveInFlight.current = false; autoSaveRequest.current = null; });
+      autoSaveRequest.current = request;
+      return request;
     };
     autoSaveTimer.current = window.setTimeout(persist, 650);
     const onPageHide = () => persist();
@@ -81,9 +87,13 @@ export default function NewsForm() {
     if (!f.category) { toast.error('ক্যাটাগরি নির্বাচন করুন'); return null; }
     setBusy(true);
     try {
+      window.clearTimeout(autoSaveTimer.current);
+      if (autoSaveRequest.current) await autoSaveRequest.current.catch(() => {});
       const scheduledAt = isAdmin && status === 'published' && f.scheduledAt ? new Date(f.scheduledAt).toISOString() : null;
       const body = { ...f, status, scheduledAt };
-      const { data } = id ? await api.put(`/admin/news/${id}`, body) : await api.post('/admin/news', body);
+      const currentId = draftIdRef.current || id;
+      const { data } = currentId ? await api.put(`/admin/news/${currentId}`, body) : await api.post('/admin/news', body);
+      draftIdRef.current = data._id;
       setOrig(data);
       if (!quiet) toast.success(status === 'published' && scheduledAt && new Date(scheduledAt) > new Date() ? 'নির্ধারিত সময়ে প্রকাশের জন্য সংরক্ষিত' : status === 'published' ? 'প্রকাশিত হয়েছে' : status === 'pending' ? 'রিভিউর জন্য জমা হয়েছে' : 'ড্রাফট সংরক্ষিত');
       if (!id) nav(`/admin/news/${data._id}/edit`, { replace: true });
