@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadFile } from './uploadFile.js';
-import { asset, errMsg } from '../services/api.js';
+import { asset, errMsg, videoThumbnail } from '../services/api.js';
 import { useToast } from '../components/Toast.jsx';
 
 export default function MediaUploader({ value, onChange }) {
@@ -63,7 +63,7 @@ export default function MediaUploader({ value, onChange }) {
     <div>
       {value?.url ? (
         <div className="relative rounded-lg overflow-hidden border border-slate-200 dark:border-night-line">
-          {value.type === 'video' ? <video src={asset(value.url)} controls className="w-full max-h-64 bg-black" /> : <img src={asset(value.url)} alt="" className="w-full max-h-64 object-cover" />}
+          {value.type === 'video' ? <video src={asset(value.url)} poster={value.thumbUrl ? asset(value.thumbUrl) : videoThumbnail(value.url)} controls className="w-full max-h-64 bg-black" /> : <img src={asset(value.url)} alt="" className="w-full max-h-64 object-cover" />}
           <div className="absolute top-2 right-2 flex gap-1">
             <button type="button" onClick={() => input.current.click()} className="btn bg-white/90 text-ink !p-2" title="বদলান"><i className="fa-solid fa-rotate" /></button>
             <button type="button" onClick={() => onChange(null)} className="btn bg-red-600 text-white !p-2" title="সরান"><i className="fa-solid fa-trash" /></button>
