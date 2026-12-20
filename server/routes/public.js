@@ -38,7 +38,7 @@ r.get('/news/home', async (_q, res) => {
   const slugs = s.site.homeSections || [];
   const cats = await Category.find({ slug: { $in: slugs }, active: true }).lean();
   const [breaking, feat, latest, popular, videos, sections] = await Promise.all([
-    list({ ...pub(), isBreaking: true }, 10),
+    list({ ...pub(), isBreaking: true, breakingUntil: { $gt: new Date() } }, 10),
     list({ ...pub(), isFeatured: true }, 4),
     list(pub(), 12),
     list(pub(), 6, { views: -1, publishedAt: -1 }),
