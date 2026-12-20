@@ -12,6 +12,7 @@ const s = new mongoose.Schema({
   authorName: { type: String, default: '' }, authorDesignation: { type: String, default: '' },
   status: { type: String, enum: ['draft', 'pending', 'published'], default: 'draft', index: true },
   publishedAt: { type: Date, default: null }, // UTC. A future value = scheduled.
+  deletedAt: { type: Date, default: null, index: true },
   views: { type: Number, default: 0 },
   isFeatured: { type: Boolean, default: false }, isBreaking: { type: Boolean, default: false },
   breakingUntil: { type: Date, default: null, index: true },
