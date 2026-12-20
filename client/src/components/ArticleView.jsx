@@ -66,7 +66,7 @@ export default function ArticleView({ article: a, related = [], prev, next, prev
         </div>
         {a.media?.url && (
           <figure className="mb-6">
-            {a.media.type === 'video' ? <video src={asset(a.media.url)} controls preload="metadata" className="w-full rounded-xl bg-black" />
+            {a.media.type === 'video' ? <video src={asset(a.media.url)} poster={a.media.thumbUrl ? asset(a.media.thumbUrl) : undefined} controls preload="metadata" className="w-full rounded-xl bg-black" />
               : <img src={asset(a.media.url)} alt={a.media.caption || a.title} className="w-full rounded-xl" />}
             {a.media.caption && <figcaption className="meta mt-2 text-center">{a.media.caption}</figcaption>}
           </figure>
