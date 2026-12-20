@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api, { errMsg } from '../services/api.js';
+import { auth } from '../services/firebase.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useToast } from '../components/Toast.jsx';
 import MediaUploader from './MediaUploader.jsx';
@@ -27,6 +28,7 @@ export default function NewsForm() {
   const latestFormRef = useRef(f);
   const latestOrigRef = useRef(orig);
   const exitSaveStartedRef = useRef(false);
+  const explicitActionRef = useRef(false);
   latestFormRef.current = f;
   latestOrigRef.current = orig;
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
@@ -56,13 +58,13 @@ export default function NewsForm() {
     const saveOnExit = async () => {
       const current = latestFormRef.current;
       const original = latestOrigRef.current;
-      if (exitSaveStartedRef.current || original?.status === 'published' || original?.status === 'pending') return;
+      if (exitSaveStartedRef.current || explicitActionRef.current || original?.status === 'published' || original?.status === 'pending') return;
       const hasText = Boolean(current.title.trim() || current.content.replace(/<[^>]*>/g, '').trim());
       if (!hasText) return;
       exitSaveStartedRef.current = true;
       const snapshot = { ...current, id: draftIdRef.current || id || undefined };
       try {
-        const token = await (await import('../services/firebase.js')).auth.currentUser?.getIdToken();
+        const token = await auth.currentUser?.getIdToken();
         if (!token) return;
         await fetch((import.meta.env.VITE_API_ORIGIN || '') + '/api/admin/news/autosave', {
           method: 'POST',
@@ -88,6 +90,7 @@ export default function NewsForm() {
   const save = async (status, publishedAt, { quiet } = {}) => {
     if (!f.title.trim()) { toast.error('শিরোনাম আবশ্যক'); return null; }
     if (!f.category) { toast.error('ক্যাটাগরি নির্বাচন করুন'); return null; }
+    explicitActionRef.current = true;
     setBusy(true);
     try {
       const scheduledAt = isAdmin && status === 'published' && f.scheduledAt ? new Date(f.scheduledAt).toISOString() : null;
