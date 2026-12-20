@@ -25,6 +25,8 @@ export default function NewsForm() {
   const [del, setDel] = useState(false);
   const autoSaveTimer = useRef(null);
   const autoSaveInFlight = useRef(false);
+  const autoSaveRequest = useRef(null);
+  const draftIdRef = useRef(id || null);
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
 
   useEffect(() => { api.get('/admin/categories').then((r) => setCats(r.data.filter((c) => c.active))); }, []);
