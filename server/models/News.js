@@ -13,7 +13,7 @@ const s = new mongoose.Schema({
   status: { type: String, enum: ['draft', 'pending', 'published'], default: 'draft', index: true },
   publishedAt: { type: Date, default: null }, // UTC. A future value = scheduled.
   views: { type: Number, default: 0 },
-  isFeatured: { type: Boolean, default: false }, isBreaking: { type: Boolean, default: false },
+  isFeatured: { type: Boolean, default: false }, isBreaking: { type: Boolean, default: false },\n  breakingUntil: { type: Date, default: null, index: true },
   isDemo: { type: Boolean, default: false, index: true },
   photoCard: {
     headline: { type: String, trim: true, maxlength: 300 },
