@@ -15,7 +15,7 @@ export default function NewsList() {
   const [d, setD] = useState(null);
   const [cats, setCats] = useState([]);
   const [reporters, setReporters] = useState([]);
-  const [f, setF] = useState(() => ({ q: '', status: '', category: '', author: '', page: 1 }));
+  const [f, setF] = useState(() => ({ q: '', status: 'all', category: '', author: '', page: 1 }));
   const [del, setDel] = useState(null);
   const [selected, setSelected] = useState([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
@@ -49,7 +49,7 @@ export default function NewsList() {
       <PageHead title="সব নিউজ"><Link to="/admin/news/new" className="btn-primary"><i className="fa-solid fa-plus" /> নতুন</Link></PageHead>
       <div className={`card p-3 mb-4 grid gap-2 ${isAdmin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
         <input className="input" placeholder="শিরোনাম খুঁজুন…" value={f.q} onChange={(e) => set('q', e.target.value)} />
-        <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="">সব অবস্থা</option><option value="pending">অনুমোদনের অপেক্ষায়</option><option value="published">প্রকাশিত</option><option value="draft">ড্রাফট</option></select>
+        <select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}><option value="all">সব অবস্থা</option><option value="pending">অনুমোদনের অপেক্ষায়</option><option value="published">প্রকাশিত</option><option value="draft">খসড়া</option></select>
         
         <select className="input" value={f.category} onChange={(e) => set('category', e.target.value)}><option value="">সব ক্যাটাগরি</option>{cats.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select>
         {isAdmin && <select className="input" value={f.author} onChange={(e) => set('author', e.target.value)}><option value="">সব প্রতিনিধি</option>{reporters.map((r) => <option key={r._id} value={r._id}>{r.firstName} {r.lastName} ({r.totalPosts})</option>)}</select>}
