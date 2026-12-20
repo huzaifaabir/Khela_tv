@@ -281,6 +281,7 @@ r.post('/news/autosave', async (req, res) => {
 r.post('/news', async (req, res) => {
   const p = await payload(req.body, req.user, true);
   p.slug = await uniqueSlug(News, makeSlug(req.body.slug || p.title));
+  if (p.isBreaking && p.status === 'published') p.breakingUntil = new Date(p.publishedAt.getTime() + 12 * 60 * 60 * 1000);
   const n = await News.create(p);
   log(req.user, p.status === 'published' ? 'খবর প্রকাশ' : 'ড্রাফট সংরক্ষণ', p.title);
   res.status(201).json(n);
@@ -298,6 +299,14 @@ r.put('/news/:id', async (req, res) => {
   } else p.publishedAt = null;
   if (req.body.slug && makeSlug(req.body.slug) !== n.slug) p.slug = await uniqueSlug(News, makeSlug(req.body.slug), n._id);
   if (!isAdmin(req.user)) { p.isFeatured = n.isFeatured; p.isBreaking = n.isBreaking; }
+  if (p.isBreaking && p.status === 'published') {
+    const existingExpiry = n.breakingUntil ? new Date(n.breakingUntil) : null;
+    p.breakingUntil = n.isBreaking && existingExpiry && existingExpiry > new Date()
+      ? existingExpiry
+      : new Date(p.publishedAt.getTime() + 12 * 60 * 60 * 1000);
+  } else {
+    p.breakingUntil = null;
+  }
   n.set(p);
   if (!p.media) n.media = undefined;
   await n.save();
@@ -325,8 +334,11 @@ r.patch('/news/:id/status', adminOnly, async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
   if (!n) return bad(res, 'পাওয়া যায়নি', 404);
   const nextStatus = req.body.status === 'published' ? 'published' : 'draft';
-  if (nextStatus === 'published' && n.status !== 'published') n.publishedAt = new Date();
-  if (nextStatus === 'draft') n.publishedAt = null;
+  if (nextStatus === 'published' && n.status !== 'published') {
+    n.publishedAt = new Date();
+    if (n.isBreaking) n.breakingUntil = new Date(Date.now() + 12 * 60 * 60 * 1000);
+  }
+  if (nextStatus === 'draft') { n.publishedAt = null; n.breakingUntil = null; }
   n.status = nextStatus;
   await n.save();
   log(req.user, n.status === 'published' ? 'খবর প্রকাশ' : 'খবর আনপাবলিশ', n.title);
