@@ -124,4 +124,14 @@ app.use((err, _req, res, _next) => {
 });
 
 const port = process.env.PORT || 5000;
-connectDB().then(() => app.listen(port, () => console.log(`Khela.tv server on :${port}`))).catch((e) => { console.error('Startup failed:', e.message); process.exit(1); });
+connectDB().then(() => {
+  // Expire breaking labels in MongoDB, even when nobody visits the public website.
+  const expireBreaking = () => News.updateMany(
+    { isBreaking: true, breakingUntil: { $lte: new Date() } },
+    { $set: { isBreaking: false, breakingUntil: null } },
+  ).catch((e) => console.error('[BREAKING EXPIRY]', e.message));
+  expireBreaking();
+  const breakingExpiryTimer = setInterval(expireBreaking, 60 * 1000);
+  breakingExpiryTimer.unref();
+  app.listen(port, () => console.log(`Khela.tv server on :${port}`));
+}).catch((e) => { console.error('Startup failed:', e.message); process.exit(1); });
