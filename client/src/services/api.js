@@ -10,3 +10,5 @@ api.interceptors.request.use(async (cfg) => {
 export const errMsg = (e) => e?.response?.data?.message || e?.message || 'কিছু একটা ভুল হয়েছে';
 export const asset = (u = '') => (u.startsWith('/uploads') ? origin + u : u);
 export default api;
+
+export const videoThumbnail = (u = '') => u ? `${asset(u).replace(/\/+$/, '')}/ik-thumbnail.jpg?tr=w-640` : '';
