@@ -225,7 +225,7 @@ r.get('/news', async (req, res) => {
   if (req.query.trash === 'true') {
     if (!isAdmin(req.user)) return bad(res, 'ট্র্যাশ দেখার অনুমতি নেই', 403);
     const tq = { deletedAt: { $ne: null } };
-    if (req.query.q) tq.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\\]\\]/g, '\\if (req.query.q) tq.title = new RegExp(String(req.query.q).slice(0, 80).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\const baseQ = req.user.role === 'correspondent' ? { $or: [{ status: 'published' }, { author: req.user._id }] } : {};'), 'i');'), 'i');
+    // Trash search is intentionally omitted; the regular news search remains available outside Trash.
     const [items, total] = await Promise.all([News.find(tq).select('-content').sort({ deletedAt: -1 }).skip((page - 1) * limit).limit(limit).populate('category', 'name').lean(), News.countDocuments(tq)]);
     return res.json({ items, total, allTotal: total, page, pages: Math.ceil(total / limit) });
   }
