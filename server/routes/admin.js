@@ -240,6 +240,44 @@ r.get('/news/:id', async (req, res) => {
   if (!n || (req.user.role === 'correspondent' && n.status === 'published')) return bad(res, 'পাওয়া যায়নি বা সম্পাদনার অনুমতি নেই', 404);
   res.json(n);
 });
+// Lightweight autosave for incomplete stories. These records remain drafts until
+// an editor explicitly publishes or submits them through the normal workflow.
+r.post('/news/autosave', async (req, res) => {
+  const id = oid(req.body.id);
+  let n = id ? await News.findOne({ _id: id, ...own(req.user) }) : null;
+  if (id && !n) return bad(res, 'ড্রাফটটি পাওয়া যায়নি বা অনুমতি নেই', 404);
+  if (n?.status === 'published') return bad(res, 'প্রকাশিত নিউজের পরিবর্তন Publish না করা পর্যন্ত স্বয়ংক্রিয়ভাবে সংরক্ষণ করা হবে না।', 409);
+  const title = plain(req.body.title, 300) || 'অসম্পূর্ণ খসড়া';
+  const content = cleanHtml(req.body.content || '');
+  const category = oid(req.body.category);
+  const validCategory = category && await Category.exists({ _id: category });
+  const media = safeUrl(req.body.media?.url)
+    ? { type: req.body.media.type === 'video' ? 'video' : 'image', url: req.body.media.url, thumbUrl: safeUrl(req.body.media.thumbUrl), caption: plain(req.body.media.caption, 300) }
+    : undefined;
+  if (!n) {
+    n = new News({
+      title, slug: await uniqueSlug(News, makeSlug(title)),
+      author: req.user._id, authorName: fullName(req.user),
+      authorDesignation: plain(req.body.authorDesignation, 100) || req.user.designation,
+      status: 'draft', publishedAt: null,
+    });
+  } else if (title !== n.title) {
+    n.slug = await uniqueSlug(News, makeSlug(title), n._id);
+  }
+  n.title = title;
+  n.content = content;
+  n.excerpt = plain(content, 180);
+  n.subtitle = plain(req.body.subtitle, 400);
+  n.category = validCategory ? category : null;
+  n.subcategory = null;
+  n.keywords = [...new Set((Array.isArray(req.body.keywords) ? req.body.keywords : []).map((k) => plain(k, 40)).filter(Boolean))].slice(0, 20);
+  n.media = media;
+  n.status = 'draft';
+  n.publishedAt = null;
+  if (req.body.authorDesignation !== undefined) n.authorDesignation = plain(req.body.authorDesignation, 100);
+  await n.save();
+  res.set('Cache-Control', 'no-store').json(n);
+});
 r.post('/news', async (req, res) => {
   const p = await payload(req.body, req.user, true);
   p.slug = await uniqueSlug(News, makeSlug(req.body.slug || p.title));
