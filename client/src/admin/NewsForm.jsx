@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api, { errMsg } from '../services/api.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
@@ -23,6 +23,8 @@ export default function NewsForm() {
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(!id);
   const [del, setDel] = useState(false);
+  const autoSaveTimer = useRef(null);
+  const autoSaveInFlight = useRef(false);
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
 
   useEffect(() => { api.get('/admin/categories').then((r) => setCats(r.data.filter((c) => c.active))); }, []);
@@ -37,10 +39,37 @@ export default function NewsForm() {
     setReady(false);
     api.get(`/admin/news/${id}`).then(({ data: n }) => {
       setOrig(n);
-      setF({ title: n.title, subtitle: n.subtitle || '', slug: n.slug, content: n.content, category: n.category._id, subcategory: n.subcategory || '', keywords: n.keywords || [], media: n.media || null, authorDesignation: n.authorDesignation || '', isFeatured: n.isFeatured, isBreaking: n.isBreaking, scheduledAt: toLocalDateTime(n.publishedAt) });
+      setF({ title: n.title, subtitle: n.subtitle || '', slug: n.slug, content: n.content, category: n.category?._id || '', subcategory: n.subcategory || '', keywords: n.keywords || [], media: n.media || null, authorDesignation: n.authorDesignation || '', isFeatured: n.isFeatured, isBreaking: n.isBreaking, scheduledAt: toLocalDateTime(n.publishedAt) });
       setReady(true);
     }).catch(() => { toast.error('নিউজ পাওয়া যায়নি'); nav('/admin/news'); });
   }, [id]); // eslint-disable-line
+
+  // Automatically persist incomplete/new stories as drafts. The server accepts
+  // a missing title/category and keeps the record private until explicit publication.
+  useEffect(() => {
+    if (!ready || orig?.status === 'published') return undefined;
+    const hasText = Boolean(f.title.trim() || f.content.replace(/<[^>]*>/g, '').trim());
+    if (!hasText) return undefined;
+    const snapshot = { ...f, id: id || undefined };
+    const persist = () => {
+      if (autoSaveInFlight.current) return;
+      autoSaveInFlight.current = true;
+      api.post('/admin/news/autosave', snapshot)
+        .then(({ data }) => {
+          setOrig(data);
+          if (!id) nav(`/admin/news/${data._id}/edit`, { replace: true });
+        })
+        .catch((e) => toast.error(errMsg(e) || 'স্বয়ংক্রিয় ড্রাফট সংরক্ষণ হয়নি'))
+        .finally(() => { autoSaveInFlight.current = false; });
+    };
+    autoSaveTimer.current = window.setTimeout(persist, 650);
+    const onPageHide = () => persist();
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.clearTimeout(autoSaveTimer.current);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [ready, f.title, f.content, f.category, f.subtitle, f.media, f.keywords, f.authorDesignation, id, orig?.status, nav, toast]);
 
   const subs = cats.find((c) => c._id === f.category)?.subcategories.filter((s) => s.active) || [];
   const addKw = () => { const k = kw.trim().replace(/,$/, ''); if (k && !f.keywords.includes(k)) set('keywords', [...f.keywords, k]); setKw(''); };
