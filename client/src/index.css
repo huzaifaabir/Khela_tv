@@ -87,3 +87,21 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 .card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,23,42,.09)}
 button,a{-webkit-tap-highlight-color:transparent}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Victory Day: Bangladesh flag-inspired public website theme */
+.victory-banner{position:relative;overflow:hidden;background:linear-gradient(110deg,#064b32 0%,#087044 54%,#075334 100%);color:#fff;border-bottom:4px solid #d71920}
+.victory-banner::before,.victory-banner::after{content:"";position:absolute;inset:0;pointer-events:none}
+.victory-banner::before{background:repeating-linear-gradient(135deg,transparent 0 28px,rgba(255,255,255,.035) 28px 29px)}
+.victory-banner::after{background:radial-gradient(circle at 82% 50%,rgba(215,25,32,.13),transparent 22%)}
+.victory-banner-inner{position:relative;z-index:1;max-width:80rem;margin:auto;min-height:112px;padding:16px 24px;display:flex;align-items:center;justify-content:center;gap:22px;text-align:left}
+.victory-flag{position:relative;display:block;flex:0 0 auto;width:92px;aspect-ratio:5/3;background:#006a4e;border:1px solid rgba(255,255,255,.3);border-radius:3px;box-shadow:0 5px 16px rgba(0,0,0,.2);transform:rotate(-2deg)}
+.victory-flag span{position:absolute;width:38%;aspect-ratio:1;border-radius:50%;background:#f42a41;left:50%;top:50%;transform:translate(-50%,-50%)}
+.victory-banner-copy{display:flex;flex-direction:column;gap:2px}
+.victory-kicker{font-size:12px;font-weight:700;letter-spacing:.08em;color:#fbd5d5}
+.victory-banner-copy strong{font-size:clamp(18px,2.4vw,25px);line-height:1.35;font-weight:800}
+.victory-subtitle{font-size:13px;color:rgba(255,255,255,.82)}
+.victory-star{position:absolute;right:7%;font-size:46px;color:rgba(255,255,255,.13)}
+.victory-theme .section-title>span:first-child::before{background:#006a4e}
+.victory-theme .section-title{border-bottom-color:rgba(0,106,78,.22)}
+@media(max-width:640px){.victory-banner-inner{min-height:100px;padding:14px 16px;gap:14px;justify-content:flex-start}.victory-flag{width:68px}.victory-banner-copy strong{font-size:17px}.victory-subtitle{font-size:11px}.victory-star{right:12px;font-size:30px}}
