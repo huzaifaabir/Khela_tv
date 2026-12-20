@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import api, { errMsg } from '../services/api.js';
 import { Spinner, Badge, PageHead, Confirm } from './ui.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -8,7 +8,6 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import { fmtDate, newsPath } from '../utils/format.js';
 export default function NewsList() {
   const toast = useToast();
-  const [searchParams] = useSearchParams();
   const { isSuper, profile } = useAuth();
   const isAdmin = profile?.role === 'admin' || isSuper;
   const canEdit = (n) => isAdmin || (n.status !== 'published' && String(n.author) === String(profile?._id));
@@ -16,14 +15,13 @@ export default function NewsList() {
   const [d, setD] = useState(null);
   const [cats, setCats] = useState([]);
   const [reporters, setReporters] = useState([]);
-  const [f, setF] = useState(() => ({ q: '', status: ['draft', 'pending', 'published'].includes(searchParams.get('status')) ? searchParams.get('status') : '', category: '', author: '', page: 1 }));
+  const [f, setF] = useState(() => ({ q: '', status: '', category: '', author: '', page: 1 }));
   const [del, setDel] = useState(null);
   const [selected, setSelected] = useState([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const load = useCallback(() => api.get('/admin/news', { params: f }).then((r) => setD(r.data)), [f]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
-  useEffect(() => { setF((current) => ({ ...current, status: ['draft', 'pending', 'published'].includes(searchParams.get('status')) ? searchParams.get('status') : '', page: 1 })); }, [searchParams]);
   useEffect(() => { api.get('/admin/categories').then((r) => setCats(r.data)); }, []);
   useEffect(() => { if (isAdmin) api.get('/admin/reporters').then((r) => setReporters(r.data)).catch(() => {}); }, [isAdmin]);
   const status = async (n, s) => { try { await api.patch(`/admin/news/${n._id}/status`, { status: s }); toast.success('আপডেট হয়েছে'); load(); } catch (e) { toast.error(errMsg(e)); } };
