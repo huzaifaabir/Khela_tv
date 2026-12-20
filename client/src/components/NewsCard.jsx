@@ -1,8 +1,50 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { asset, videoThumbnail } from '../services/api.js';
 import { fmtDate, newsPath, catPath, bn } from '../utils/format.js';
 
-export function Thumb({ media, className = '', alt = '', priority = false }) {
+function VideoPreview({ media, alt, className }) {
+  const videoRef = useRef(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
+    let timer;
+    let started = false;
+    const playPreview = async () => {
+      if (started) return;
+      started = true;
+      try {
+        await video.play();
+        timer = window.setTimeout(() => video.pause(), 5000);
+      } catch {
+        // If autoplay is blocked, the poster remains visible.
+      }
+    };
+    let observer;
+    if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          playPreview();
+          observer.disconnect();
+        }
+      }, { threshold: 0.35 });
+      observer.observe(video);
+    } else {
+      playPreview();
+    }
+    return () => {
+      if (observer) observer.disconnect();
+      if (timer) window.clearTimeout(timer);
+      video.pause();
+    };
+  }, [media?.url]);
+  return <video ref={videoRef} src={asset(media.url)} poster={media.thumbUrl ? asset(media.thumbUrl) : videoThumbnail(media.url)} muted playsInline preload="metadata" aria-label={alt} className={`object-cover w-full h-full ${className}`} />;
+}
+
+export function Thumb({ media, className = '', alt = '', priority = false, previewVideo = false }) {
+  if (previewVideo && media?.type === 'video' && media?.url) {
+    return <VideoPreview media={media} alt={alt} className={className} />;
+  }
   const src = media?.type === 'image' ? asset(media.thumbUrl || media.url) : media?.thumbUrl ? asset(media.thumbUrl) : media?.type === 'video' ? videoThumbnail(media.url) : '';
   if (src) return <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : "auto"} decoding="async" className={`object-cover w-full h-full ${className}`} />;
   return (
@@ -15,13 +57,13 @@ const Tag = ({ c }) => c && (
   <Link to={catPath(c.slug)} className="inline-block bg-brand text-white text-[11px] font-bold px-2 py-0.5 rounded">{c.name}</Link>
 );
 
-export default function NewsCard({ n, variant = 'card', index = 0 }) {
+export default function NewsCard({ n, variant = 'card', index = 0, previewVideo = false }) {
   const to = newsPath(n.slug);
   if (variant === 'large')
     return (
       <div className="relative rounded-xl overflow-hidden group h-full min-h-[340px] sm:min-h-[380px] lg:min-h-[420px] shadow-card transition-transform duration-200 hover:-translate-y-1">
         <Link to={to} className="block h-full">
-          <div className="absolute inset-0"><Thumb media={n.media} alt={n.title} priority className="group-hover:scale-105 transition duration-500" /></div>
+          <div className="absolute inset-0"><Thumb media={n.media} alt={n.title} priority previewVideo={previewVideo} className="group-hover:scale-105 transition duration-500" /></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
           <div className="absolute bottom-0 p-4 sm:p-6 text-white">
             <span className="inline-block bg-brand text-white text-[11px] font-bold px-2 py-0.5 rounded">{n.category?.name}</span>
@@ -34,7 +76,7 @@ export default function NewsCard({ n, variant = 'card', index = 0 }) {
   if (variant === 'row')
     return (
       <div><Link to={to} className="flex gap-3 group">
-        <div className="w-24 h-20 sm:w-28 shrink-0 rounded-lg overflow-hidden"><Thumb media={n.media} alt={n.title} className="group-hover:scale-105 transition" /></div>
+        <div className="w-24 h-20 sm:w-28 shrink-0 rounded-lg overflow-hidden"><Thumb media={n.media} alt={n.title} previewVideo={previewVideo} className="group-hover:scale-105 transition" /></div>
         <div className="min-w-0">
           <h3 className="font-semibold leading-snug line-clamp-2 group-hover:text-brand transition">{n.title}</h3>
           <p className="meta mt-1">{fmtDate(n.publishedAt)}</p>
