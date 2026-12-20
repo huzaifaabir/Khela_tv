@@ -330,6 +330,40 @@ r.put('/news/:id/photocard', adminOnly, async (req, res) => {
   log(req.user, 'ফটোকার্ড সংরক্ষণ', n.title);
   res.set('Cache-Control', 'no-store').json({ photoCard: n.photoCard });
 });
+r.post('/news/bulk', async (req, res) => {
+  const action = req.body.action;
+  const ids = [...new Set((Array.isArray(req.body.ids) ? req.body.ids : []).filter((id) => oid(id)))].slice(0, 100);
+  if (!ids.length) return bad(res, 'অন্তত একটি নিউজ নির্বাচন করুন');
+  if (!['publish', 'delete'].includes(action)) return bad(res, 'অবৈধ অ্যাকশন');
+  if (action === 'publish' && !isAdmin(req.user)) return bad(res, 'নিউজ প্রকাশের অনুমতি নেই', 403);
+
+  const filter = { _id: { $in: ids }, ...own(req.user) };
+  const items = await News.find(filter);
+  if (action === 'delete') {
+    if (!items.length) return bad(res, 'নির্বাচিত নিউজ পাওয়া যায়নি', 404);
+    await News.deleteMany({ _id: { $in: items.map((n) => n._id) } });
+    log(req.user, 'একাধিক খবর মুছেছেন', `${items.length}টি নিউজ`);
+    return res.json({ ok: true, affected: items.length, skipped: ids.length - items.length });
+  }
+
+  let affected = 0;
+  let skipped = 0;
+  for (const n of items) {
+    if (n.status === 'published' || !n.title?.trim() || n.title === 'অসম্পূর্ণ খসড়া' || !n.category || !(await Category.exists({ _id: n.category }))) {
+      skipped += 1;
+      continue;
+    }
+    n.status = 'published';
+    n.publishedAt = new Date();
+    if (n.isBreaking) n.breakingUntil = new Date(Date.now() + 12 * 60 * 60 * 1000);
+    await n.save();
+    affected += 1;
+  }
+  skipped += ids.length - items.length;
+  log(req.user, 'একাধিক খবর প্রকাশ', `${affected}টি নিউজ`);
+  res.json({ ok: true, affected, skipped });
+});
+
 r.patch('/news/:id/status', adminOnly, async (req, res) => {
   const n = await News.findOne({ _id: oid(req.params.id), ...own(req.user) });
   if (!n) return bad(res, 'পাওয়া যায়নি', 404);
