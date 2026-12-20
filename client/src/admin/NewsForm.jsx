@@ -104,7 +104,7 @@ export default function NewsForm() {
       if (!id) nav(`/admin/news/${data._id}/edit`, { replace: true });
       setBusy(false);
       return data;
-    } catch (e) { toast.error(errMsg(e)); setBusy(false); return null; }
+    } catch (e) { explicitActionRef.current = false; toast.error(errMsg(e)); setBusy(false); return null; }
   };
   const isLive = orig?.status === 'published';
   const publishNow = () => save('published', null);
