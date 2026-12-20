@@ -15,7 +15,34 @@ export default function MediaUploader({ value, onChange }) {
     setPct(0);
     try {
       const r = await uploadFile(file, setPct);
-      onChange({ ...r, caption: value?.caption || '' });
+      let thumbUrl = r.thumbUrl || '';
+      if (file.type.startsWith('video/')) {
+        // Capture a frame from the uploaded video locally and store it as a normal image.
+        const objectUrl = URL.createObjectURL(file);
+        try {
+          const frame = await new Promise((resolve, reject) => {
+            const video = document.createElement('video');
+            video.preload = 'metadata'; video.muted = true; video.playsInline = true;
+            video.onloadedmetadata = () => { video.currentTime = Math.min(1, Math.max(0, (video.duration || 1) / 2)); };
+            video.onseeked = () => {
+              try {
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 360;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('থাম্বনেইল তৈরি করা যায়নি')), 'image/jpeg', 0.82);
+              } catch (error) { reject(error); }
+            };
+            video.onerror = () => reject(new Error('ভিডিও থেকে থাম্বনেইল তৈরি করা যায়নি'));
+            video.src = objectUrl;
+          });
+          const poster = new File([frame], 'video-thumbnail.jpg', { type: 'image/jpeg' });
+          const uploadedPoster = await uploadFile(poster);
+          thumbUrl = uploadedPoster.url;
+        } catch (error) {
+          console.warn('Video thumbnail generation failed:', error);
+        } finally { URL.revokeObjectURL(objectUrl); }
+      }
+      onChange({ ...r, thumbUrl, caption: value?.caption || '' });
       toast.success('আপলোড সম্পন্ন');
     } catch (e) { toast.error(errMsg(e)); }
     setPct(null);
