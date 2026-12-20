@@ -23,10 +23,12 @@ export default function NewsForm() {
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(!id);
   const [del, setDel] = useState(false);
-  const autoSaveTimer = useRef(null);
-  const autoSaveInFlight = useRef(false);
-  const autoSaveRequest = useRef(null);
   const draftIdRef = useRef(id || null);
+  const latestFormRef = useRef(f);
+  const latestOrigRef = useRef(orig);
+  const exitSaveStartedRef = useRef(false);
+  latestFormRef.current = f;
+  latestOrigRef.current = orig;
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
 
   useEffect(() => { api.get('/admin/categories').then((r) => setCats(r.data.filter((c) => c.active))); }, []);
@@ -48,37 +50,38 @@ export default function NewsForm() {
     }).catch(() => { toast.error('নিউজ পাওয়া যায়নি'); nav('/admin/news'); });
   }, [id]); // eslint-disable-line
 
-  // Automatically persist incomplete/new stories as drafts. The server accepts
-  // a missing title/category and keeps the record private until explicit publication.
+  // Save unfinished work only when the editor is actually exited or the page unloads.
+  // Never create a draft or navigate/reload while the reporter is still typing.
   useEffect(() => {
-    if (!ready || orig?.status === 'published') return undefined;
-    const hasText = Boolean(f.title.trim() || f.content.replace(/<[^>]*>/g, '').trim());
-    if (!hasText) return undefined;
-    const snapshot = { ...f, id: draftIdRef.current || id || undefined };
-    const persist = () => {
-      if (autoSaveRequest.current) return autoSaveRequest.current;
-      autoSaveInFlight.current = true;
-      const request = api.post('/admin/news/autosave', snapshot)
-        .then(({ data }) => {
-          draftIdRef.current = data._id;
-          setOrig(data);
-          if (!id) nav(`/admin/news/${data._id}/edit`, { replace: true });
-          return data;
-        })
-        .catch((e) => { toast.error(errMsg(e) || 'স্বয়ংক্রিয় ড্রাফট সংরক্ষণ হয়নি'); throw e; })
-        .finally(() => { autoSaveInFlight.current = false; autoSaveRequest.current = null; });
-      autoSaveRequest.current = request;
-      return request;
+    const saveOnExit = async () => {
+      const current = latestFormRef.current;
+      const original = latestOrigRef.current;
+      if (exitSaveStartedRef.current || original?.status === 'published' || original?.status === 'pending') return;
+      const hasText = Boolean(current.title.trim() || current.content.replace(/<[^>]*>/g, '').trim());
+      if (!hasText) return;
+      exitSaveStartedRef.current = true;
+      const snapshot = { ...current, id: draftIdRef.current || id || undefined };
+      try {
+        const token = await (await import('../services/firebase.js')).auth.currentUser?.getIdToken();
+        if (!token) return;
+        await fetch((import.meta.env.VITE_API_ORIGIN || '') + '/api/admin/news/autosave', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(snapshot),
+          keepalive: true,
+        });
+      } catch {
+        // The page may be closing; avoid interrupting the editor with an unload-time error.
+      }
     };
-    autoSaveTimer.current = window.setTimeout(persist, 650);
-    const onPageHide = () => persist();
+    const onPageHide = () => { void saveOnExit(); };
     window.addEventListener('pagehide', onPageHide);
     return () => {
-      window.clearTimeout(autoSaveTimer.current);
       window.removeEventListener('pagehide', onPageHide);
+      // Also cover in-app navigation away from the editor.
+      void saveOnExit();
     };
-  }, [ready, f.title, f.content, f.category, f.subtitle, f.media, f.keywords, f.authorDesignation, id, orig?.status, nav, toast]);
-
+  }, [id]);
   const subs = cats.find((c) => c._id === f.category)?.subcategories.filter((s) => s.active) || [];
   const addKw = () => { const k = kw.trim().replace(/,$/, ''); if (k && !f.keywords.includes(k)) set('keywords', [...f.keywords, k]); setKw(''); };
 
@@ -87,13 +90,12 @@ export default function NewsForm() {
     if (!f.category) { toast.error('ক্যাটাগরি নির্বাচন করুন'); return null; }
     setBusy(true);
     try {
-      window.clearTimeout(autoSaveTimer.current);
-      if (autoSaveRequest.current) await autoSaveRequest.current.catch(() => {});
       const scheduledAt = isAdmin && status === 'published' && f.scheduledAt ? new Date(f.scheduledAt).toISOString() : null;
       const body = { ...f, status, scheduledAt };
       const currentId = draftIdRef.current || id;
       const { data } = currentId ? await api.put(`/admin/news/${currentId}`, body) : await api.post('/admin/news', body);
       draftIdRef.current = data._id;
+      latestOrigRef.current = data;
       setOrig(data);
       if (!quiet) toast.success(status === 'published' && scheduledAt && new Date(scheduledAt) > new Date() ? 'নির্ধারিত সময়ে প্রকাশের জন্য সংরক্ষিত' : status === 'published' ? 'প্রকাশিত হয়েছে' : status === 'pending' ? 'রিভিউর জন্য জমা হয়েছে' : 'ড্রাফট সংরক্ষিত');
       if (!id) nav(`/admin/news/${data._id}/edit`, { replace: true });
