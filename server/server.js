@@ -133,5 +133,11 @@ connectDB().then(() => {
   expireBreaking();
   const breakingExpiryTimer = setInterval(expireBreaking, 60 * 1000);
   breakingExpiryTimer.unref();
+  const purgeTrash = () => News.deleteMany({ deletedAt: { $ne: null, $lte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } })
+    .then((result) => { if (result.deletedCount) console.log(`[TRASH EXPIRY] Permanently deleted ${result.deletedCount} old news items`); })
+    .catch((e) => console.error('[TRASH EXPIRY]', e.message));
+  purgeTrash();
+  const trashExpiryTimer = setInterval(purgeTrash, 60 * 60 * 1000);
+  trashExpiryTimer.unref();
   app.listen(port, () => console.log(`Khela.tv server on :${port}`));
 }).catch((e) => { console.error('Startup failed:', e.message); process.exit(1); });
