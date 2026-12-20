@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import { asset } from '../services/api.js';
+import { asset, videoThumbnail } from '../services/api.js';
 import { fmtDate, newsPath, catPath, bn } from '../utils/format.js';
 
 export function Thumb({ media, className = '', alt = '', priority = false }) {
-  const src = media?.type === 'image' ? asset(media.thumbUrl || media.url) : media?.thumbUrl ? asset(media.thumbUrl) : '';
+  const src = media?.type === 'image' ? asset(media.thumbUrl || media.url) : media?.thumbUrl ? asset(media.thumbUrl) : media?.type === 'video' ? videoThumbnail(media.url) : '';
   if (src) return <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : "auto"} decoding="async" className={`object-cover w-full h-full ${className}`} />;
   return (
     <div className={`w-full h-full bg-gradient-to-br from-brand to-slate-900 flex items-center justify-center text-white/80 ${className}`}>
