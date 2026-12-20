@@ -4,7 +4,7 @@ const s = new mongoose.Schema({
   subtitle: { type: String, default: '', trim: true, maxlength: 400 },
   slug: { type: String, required: true, unique: true },
   content: { type: String, default: '' }, excerpt: { type: String, default: '' },
-  category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
+  category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null, index: true },
   subcategory: { type: mongoose.Schema.Types.ObjectId, default: null },
   keywords: [{ type: String, trim: true }],
   media: { type: { type: String, enum: ['image', 'video'] }, url: String, thumbUrl: String, caption: { type: String, default: '' } },
