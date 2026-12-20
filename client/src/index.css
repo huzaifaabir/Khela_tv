@@ -38,6 +38,10 @@ body { @apply bg-slate-50 text-ink antialiased leading-relaxed transition-colors
 .article-body p { margin: 0 0 1em; }
 .article-body p:last-child { margin-bottom: 0; }
 .article-body img { max-width: 100%; height: auto; border-radius: .75rem; margin: 1.2rem auto; display: block; }
+.article-body p.ql-align-left img, .article-body div.ql-align-left img { margin-left: 0; margin-right: auto; }
+.article-body p.ql-align-center img, .article-body div.ql-align-center img { margin-left: auto; margin-right: auto; }
+.article-body p.ql-align-right img, .article-body div.ql-align-right img { margin-left: auto; margin-right: 0; }
+.article-body p.ql-align-justify img, .article-body div.ql-align-justify img { margin-left: 0; margin-right: 0; }
 .article-body iframe.ql-video { width: 100%; aspect-ratio: 16/9; height: auto; border-radius: .75rem; }
 .article-body blockquote { border-left: 4px solid #D4101C; background: rgba(212,16,28,.06); padding: .75rem 1rem; border-radius: 0 .5rem .5rem 0; }
 .article-body hr { margin: 1.5rem 0; border-color: rgba(100,116,139,.4); }
