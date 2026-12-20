@@ -223,7 +223,7 @@ r.get('/news', async (req, res) => {
   const page = Math.max(1, +req.query.page || 1), limit = 15;
   const baseQ = req.user.role === 'correspondent' ? { $or: [{ status: 'published' }, { author: req.user._id }] } : {};
   const q = { ...baseQ };
-  if (['draft', 'pending', 'published'].includes(req.query.status)) q.status = req.query.status;
+  if (['draft', 'pending', 'published'].includes(req.query.status)) q.status = req.query.status; // 'all' intentionally leaves status unfiltered.
   if (req.query.author && isAdmin(req.user) && oid(req.query.author)) q.author = req.query.author;
   if (req.query.status === 'published') q.publishedAt = { $lte: new Date() };
   if (oid(req.query.category)) q.category = req.query.category;
