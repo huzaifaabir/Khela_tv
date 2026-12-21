@@ -414,13 +414,13 @@ r.get('/stats', async (req, res) => {
   const sevenDaysAgo = new Date(now.getTime() - 6 * 86400000);
   const thirtyDaysAgo = new Date(now.getTime() - 29 * 86400000);
   const [published, draft, pending, categories, users, views, recent, top, activity, totalNews, dailyStats, reporterPerformance] = await Promise.all([
-    News.countDocuments({ ...o, status: 'published' }), News.countDocuments({ ...o, status: 'draft' }), News.countDocuments({ ...o, status: 'pending' }),
+    News.countDocuments({ ...o, deletedAt: null, status: 'published' }), News.countDocuments({ ...o, deletedAt: null, status: 'draft' }), News.countDocuments({ ...o, deletedAt: null, status: 'pending' }),
     Category.countDocuments(), isSuper(req.user) ? User.countDocuments() : 0,
     News.aggregate([{ $match: o.author ? { author: o.author } : {} }, { $group: { _id: null, v: { $sum: '$views' } } }]),
     News.find(o).select('title status publishedAt views authorName').sort({ updatedAt: -1 }).limit(8).lean(),
     News.find({ ...o, status: 'published', publishedAt: { $lte: now } }).select('title views').sort({ views: -1 }).limit(5).lean(),
     isAdmin(req.user) ? ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean() : ActivityLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(10).lean(),
-    News.countDocuments(o),
+    News.countDocuments({ ...o, deletedAt: null }),
     News.aggregate([
       { $match: { ...o, status: 'published', publishedAt: { $gte: sevenDaysAgo, $lte: now } } },
       { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$publishedAt', timezone: 'Asia/Dhaka' } }, posts: { $sum: 1 }, views: { $sum: '$views' } } },
