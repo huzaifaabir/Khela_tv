@@ -19,7 +19,7 @@ export default function MediaUploader({ value, onChange }) {
 
   const handle = async (file) => {
     if (!file) return;
-    if (!/^(image|video)\\//.test(file.type)) return toast.error('শুধু ছবি বা ভিডিও দিন');
+    if (!/^(image|video)\//.test(file.type)) return toast.error('শুধু ছবি বা ভিডিও দিন');
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     setPreviewSrc('');
     setPct(0);
