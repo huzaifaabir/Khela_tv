@@ -11,7 +11,7 @@ export default function NewsList() {
   const { isSuper, profile } = useAuth();
   const isAdmin = profile?.role === 'admin' || isSuper;
   const canEdit = (n) => isAdmin || (n.status !== 'published' && String(n.author) === String(profile?._id));
-  const canDelete = (n) => isAdmin || String(n.author) === String(profile?._id);
+  const canDelete = (n) => isAdmin || (n.status !== 'published' && String(n.author) === String(profile?._id));
   const [d, setD] = useState(null);
   const [cats, setCats] = useState([]);
   const [reporters, setReporters] = useState([]);
