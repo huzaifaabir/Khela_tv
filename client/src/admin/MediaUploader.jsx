@@ -84,21 +84,28 @@ export default function MediaUploader({ value, onChange }) {
                   preload="metadata"
                   className="w-full max-h-64 bg-black"
                 />
-                <button
-                  type="button"
-                  onClick={() => thumbnailInput.current?.click()}
-                  disabled={capturing}
-                  className="absolute top-2 left-2 z-10 rounded-md bg-white/95 text-slate-900 border border-slate-200 shadow px-3 py-1.5 text-xs font-bold hover:bg-white disabled:opacity-70"
-                  title="থাম্বনেইল ছবি আপলোড করুন"
-                >
-                  <i className={capturing ? 'fa-solid fa-spinner fa-spin mr-1' : 'fa-regular fa-image mr-1'} />
-                  {capturing ? 'আপলোড হচ্ছে…' : 'থাম্বনেইল'}
-                </button>
-                {value.thumbUrl && (
-                  <span className="absolute bottom-2 left-2 rounded bg-black/65 text-white text-[11px] px-2 py-1 pointer-events-none">
-                    <i className="fa-solid fa-check mr-1" /> থাম্বনেইল সেট
-                  </span>
-                )}
+                <div className="absolute top-2 left-2 z-10 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => thumbnailInput.current?.click()}
+                    disabled={capturing}
+                    className="rounded-md bg-white/95 text-slate-900 border border-slate-200 shadow px-3 py-1.5 text-xs font-bold hover:bg-white disabled:opacity-70"
+                    title={value.thumbUrl ? "থাম্বনেইল পরিবর্তন করুন" : "থাম্বনেইল ছবি আপলোড করুন"}
+                  >
+                    <i className={capturing ? 'fa-solid fa-spinner fa-spin mr-1' : 'fa-regular fa-image mr-1'} />
+                    {capturing ? 'আপলোড হচ্ছে…' : value.thumbUrl ? 'পরিবর্তন' : 'থাম্বনেইল'}
+                  </button>
+                  {value.thumbUrl && (
+                    <button
+                      type="button"
+                      onClick={() => { onChange({ ...value, thumbUrl: '', caption: value?.caption || '' }); toast.success('থাম্বনেইল সরানো হয়েছে'); }}
+                      className="rounded-md bg-red-600/95 text-white border border-red-700 shadow px-3 py-1.5 text-xs font-bold hover:bg-red-700"
+                      title="আপলোড করা থাম্বনেইল সরান"
+                    >
+                      <i className="fa-solid fa-trash mr-1" /> সরান
+                    </button>
+                  )}
+                </div>
               </>
             ) : <img src={asset(value.url)} alt="" className="w-full max-h-64 object-cover" />}
             <div className="absolute top-2 right-2 flex gap-1">
@@ -106,7 +113,21 @@ export default function MediaUploader({ value, onChange }) {
               <button type="button" onClick={() => onChange(null)} className="btn bg-red-600 text-white !p-2" title="সরান"><i className="fa-solid fa-trash" /></button>
             </div>
           </div>
-          {!value.thumbUrl && value.type === 'video' && <p className="text-xs text-slate-500">ছবি আপলোড না করলে ভিডিও থেকে স্বয়ংক্রিয় থাম্বনেইল দেখানো হবে।</p>}
+          {value.type === 'video' && (
+            <div className="flex items-center gap-3 rounded-lg border border-slate-200 dark:border-night-line p-2">
+              {value.thumbUrl ? (
+                <>
+                  <img src={asset(value.thumbUrl)} alt="আপলোড করা থাম্বনেইল প্রিভিউ" className="w-28 aspect-video rounded object-cover bg-black" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-green-600"><i className="fa-solid fa-check-circle mr-1" /> থাম্বনেইল আপলোড হয়েছে</p>
+                    <p className="text-xs text-slate-500">এই ছবিটিই ওয়েবসাইটে ভিডিওর থাম্বনেইল হিসেবে দেখাবে।</p>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-slate-500">থাম্বনেইল ছবি আপলোড করা হয়নি। ওয়েবসাইটে ভিডিও থেকে স্বয়ংক্রিয় ছবি দেখানোর চেষ্টা করা হবে।</p>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div onClick={() => input.current.click()} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
