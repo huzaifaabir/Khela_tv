@@ -21,7 +21,6 @@ import { getSettings } from './utils/settings.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const prod = process.env.NODE_ENV === 'production';
-const SITE = (process.env.SITE_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '');
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 app.set('trust proxy', 1);
@@ -65,14 +64,15 @@ app.use('/api', publicRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', (_q, res) => res.status(404).json({ message: 'API পাওয়া যায়নি' }));
 
-app.get('/robots.txt', (_q, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /login\nSitemap: ${SITE}/sitemap.xml\n`));
-app.get('/sitemap.xml', async (_q, res) => {
+app.get('/robots.txt', (req, res) => { const site = `${req.protocol}://${req.get('host')}`; res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /login\nSitemap: ${site}/sitemap.xml\n`); });
+app.get('/sitemap.xml', async (req, res) => {
+  const site = `${req.protocol}://${req.get('host')}`;
   const [news, cats] = await Promise.all([
     News.find({ status: 'published', publishedAt: { $lte: new Date() } }).select('slug updatedAt').sort({ publishedAt: -1 }).limit(5000).lean(),
     Category.find({ active: true }).select('slug').lean(),
   ]);
   const u = (loc, d) => `<url><loc>${esc(loc)}</loc>${d ? `<lastmod>${new Date(d).toISOString()}</lastmod>` : ''}</url>`;
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${cats.map((c) => u(`${SITE}/category/${encodeURIComponent(c.slug)}`)).join('')}${news.map((n) => u(`${SITE}/news/${encodeURIComponent(n.slug)}`, n.updatedAt)).join('')}</urlset>`);
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(site + '/')}${cats.map((c) => u(`${site}/category/${encodeURIComponent(c.slug)}`)).join('')}${news.map((n) => u(`${site}/news/${encodeURIComponent(n.slug)}`, n.updatedAt)).join('')}</urlset>`);
 });
 
 // Production: serve React build + inject SEO/OG tags for article URLs (crawlers don't run JS).
