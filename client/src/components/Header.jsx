@@ -64,7 +64,7 @@ export default function Header() {
 
   return (
     <>
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-night-card/95 backdrop-blur border-b border-slate-200 dark:border-night-line no-print">
+    <header className="sticky top-0 z-[100] bg-white/95 dark:bg-night-card/95 backdrop-blur border-b border-slate-200 dark:border-night-line no-print">
       <div className="hidden md:block bg-ink text-slate-300 text-xs"><div className="max-w-7xl mx-auto px-4 py-1 flex justify-between"><span>{fmtShort(new Date())}</span><span>{settings?.site.tagline}</span></div></div>
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
         <Link to="/" className="shrink-0 flex items-center gap-2"><img src={logo} alt="Khela.tv" className="h-11 w-11 object-contain" /><span className="hidden sm:block font-extrabold text-xl text-brand">Khela.tv</span></Link>
@@ -96,7 +96,7 @@ export default function Header() {
                 <i className="fa-solid fa-bars" />
               </button>
               {more && (
-                <div className="absolute right-0 top-full z-50 w-56 pt-2">
+                <div className="absolute right-0 top-full z-[110] w-56 pt-2">
                   <div className="card max-h-[70vh] overflow-y-auto py-2 shadow-xl">
                     {rest.map((c) => (
                       <div key={c._id} className="group/more relative">
