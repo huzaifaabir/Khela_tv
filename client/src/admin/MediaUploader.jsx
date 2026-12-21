@@ -11,6 +11,7 @@ export default function MediaUploader({ value, onChange }) {
   const [drag, setDrag] = useState(false);
   const [pct, setPct] = useState(null);
   const [previewSrc, setPreviewSrc] = useState('');
+  const [capturing, setCapturing] = useState(false);
 
   useEffect(() => () => {
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
