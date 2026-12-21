@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { asset, videoThumbnail } from '../services/api.js';
 import { fmtDate, newsPath, catPath, bn } from '../utils/format.js';
@@ -41,11 +41,19 @@ function VideoPreview({ media, alt, className }) {
   return <video ref={videoRef} src={asset(media.url)} poster={media.thumbUrl ? asset(media.thumbUrl) : videoThumbnail(media.url)} muted playsInline preload="metadata" aria-label={alt} className={`object-cover w-full h-full ${className}`} />;
 }
 
+function VideoThumbnail({ media, className, alt, priority }) {
+  const generated = videoThumbnail(media?.url, 3);
+  const [src, setSrc] = useState(generated || asset(media?.thumbUrl || ''));
+  const fallback = asset(media?.thumbUrl || '');
+  useEffect(() => setSrc(generated || fallback), [generated, fallback]);
+  return src ? <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : "auto"} decoding="async" onError={() => { if (src !== fallback && fallback) setSrc(fallback); }} className={`object-cover w-full h-full ${className}`} /> : <div className={`w-full h-full bg-slate-900 ${className}`} />;
+}
+
 export function Thumb({ media, className = '', alt = '', priority = false, previewVideo = false }) {
   if (previewVideo && media?.type === 'video' && media?.url) {
     return <VideoPreview media={media} alt={alt} className={className} />;
   }
-  const src = media?.type === 'image' ? asset(media.thumbUrl || media.url) : media?.thumbUrl ? asset(media.thumbUrl) : media?.type === 'video' ? videoThumbnail(media.url) : '';
+  if (media?.type === 'video') return <VideoThumbnail media={media} className={className} alt={alt} priority={priority} />;\n  const src = media?.type === 'image' ? asset(media.thumbUrl || media.url) : media?.thumbUrl ? asset(media.thumbUrl) : '';
   if (src) return <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : "auto"} decoding="async" className={`object-cover w-full h-full ${className}`} />;
   return (
     <div className={`w-full h-full bg-gradient-to-br from-brand to-slate-900 flex items-center justify-center text-white/80 ${className}`}>
