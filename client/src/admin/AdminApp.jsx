@@ -5,7 +5,6 @@ import AdminLayout from './AdminLayout.jsx';
 import Login from '../pages/Login.jsx';
 import BrandLoader from '../components/BrandLoader.jsx';
 const Dashboard = lazy(() => import('./Dashboard.jsx'));
-const Calendar = lazy(() => import('./Calendar.jsx'));
 const NewsList = lazy(() => import('./NewsList.jsx'));
 const NewsForm = lazy(() => import('./NewsForm.jsx'));
 const Preview = lazy(() => import('./Preview.jsx'));
@@ -30,7 +29,6 @@ export default function AdminApp() {
     <Routes>
       <Route element={<AdminLayout />}>
         <Route index element={<Dashboard />} />
-        <Route path="calendar" element={<A><Calendar /></A>} />
         <Route path="news" element={<NewsList />} />
         <Route path="news/new" element={<NewsForm />} />
         <Route path="news/:id/edit" element={<NewsForm />} />
