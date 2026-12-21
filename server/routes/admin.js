@@ -344,7 +344,7 @@ r.post('/news/bulk', async (req, res) => {
   if (!['publish', 'delete'].includes(action)) return bad(res, 'অবৈধ অ্যাকশন');
   if (action === 'publish' && !isAdmin(req.user)) return bad(res, 'নিউজ প্রকাশের অনুমতি নেই', 403);
 
-  const filter = { _id: { $in: ids }, deletedAt: null, ...own(req.user) };
+  const filter = { _id: { $in: ids }, deletedAt: null, ...own(req.user), ...(action === 'delete' && req.user.role === 'correspondent' ? { status: { $ne: 'published' } } : {}) };
   const items = await News.find(filter);
   if (action === 'delete') {
     if (!items.length) return bad(res, 'নির্বাচিত নিউজ পাওয়া যায়নি', 404);
@@ -386,8 +386,8 @@ r.patch('/news/:id/status', adminOnly, async (req, res) => {
   res.json(n);
 });
 r.delete('/news/:id', async (req, res) => {
-  const n = await News.findOne({ _id: oid(req.params.id), deletedAt: null, ...own(req.user) });
-  if (!n) return bad(res, 'পাওয়া যায়নি', 404);
+  const n = await News.findOne({ _id: oid(req.params.id), deletedAt: null, ...own(req.user), ...(req.user.role === 'correspondent' ? { status: { $ne: 'published' } } : {}) });
+  if (!n) return bad(res, 'প্রকাশিত নিউজ শুধু অ্যাডমিন বা সুপারঅ্যাডমিন মুছতে পারবেন।', 403);
   n.deletedAt = new Date();
   n.isBreaking = false; n.breakingUntil = null;
   await n.save();
