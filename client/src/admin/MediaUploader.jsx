@@ -6,12 +6,11 @@ import { useToast } from '../components/Toast.jsx';
 export default function MediaUploader({ value, onChange }) {
   const toast = useToast();
   const input = useRef();
-  const videoRef = useRef();
+  const thumbnailInput = useRef();
   const objectUrlRef = useRef('');
   const [drag, setDrag] = useState(false);
   const [pct, setPct] = useState(null);
   const [previewSrc, setPreviewSrc] = useState('');
-  const [capturing, setCapturing] = useState(false);
 
   useEffect(() => () => {
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
@@ -42,29 +41,20 @@ export default function MediaUploader({ value, onChange }) {
     setPct(null);
   };
 
-  const captureThumbnail = async () => {
-    const video = videoRef.current;
-    if (!video || value?.type !== 'video') return;
-    if (!video.videoWidth || !video.videoHeight) return toast.error('ভিডিওটি লোড হওয়ার পর আবার চেষ্টা করুন');
+  const uploadThumbnail = async (file) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return toast.error('শুধু ছবি আপলোড করুন');
+    if (file.size > 10 * 1024 * 1024) return toast.error('থাম্বনেইল ছবির সাইজ ১০MB-এর মধ্যে হতে হবে');
     setCapturing(true);
     try {
-      const canvas = document.createElement('canvas');
-      const scale = Math.min(1, 1280 / video.videoWidth);
-      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('থাম্বনেইল তৈরি করা যায়নি');
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((resolve, reject) => canvas.toBlob((b) => b ? resolve(b) : reject(new Error('ছবি তৈরি করা যায়নি')), 'image/jpeg', 0.9));
-      const uploaded = await uploadFile(new File([blob], 'video-thumbnail.jpg', { type: 'image/jpeg' }));
+      const uploaded = await uploadFile(file);
       onChange({ ...value, thumbUrl: uploaded.url, caption: value?.caption || '' });
-      toast.success('থাম্বনেইল সেট হয়েছে');
-    } catch (e) {
-      toast.error(e?.name === 'SecurityError' ? 'এই ভিডিও থেকে ফ্রেম নেওয়া যাচ্ছে না। ভিডিওটি আবার আপলোড করে চেষ্টা করুন।' : errMsg(e));
-    } finally {
-      setCapturing(false);
-    }
+      toast.success('আপলোড করা ছবিটি থাম্বনেইল হিসেবে সেট হয়েছে');
+    } catch (e) { toast.error(errMsg(e)); }
+    finally { setCapturing(false); }
   };
+
+
 
   // Ctrl+V clipboard image paste (ignored while typing in inputs / the rich-text editor)
   useEffect(() => {
@@ -87,9 +77,7 @@ export default function MediaUploader({ value, onChange }) {
             {value.type === 'video' ? (
               <>
                 <video
-                  ref={videoRef}
                   src={videoSrc}
-                  crossOrigin={previewSrc ? undefined : 'anonymous'}
                   controls
                   playsInline
                   preload="metadata"
@@ -97,13 +85,13 @@ export default function MediaUploader({ value, onChange }) {
                 />
                 <button
                   type="button"
-                  onClick={captureThumbnail}
+                  onClick={() => thumbnailInput.current?.click()}
                   disabled={capturing}
                   className="absolute top-2 left-2 z-10 rounded-md bg-white/95 text-slate-900 border border-slate-200 shadow px-3 py-1.5 text-xs font-bold hover:bg-white disabled:opacity-70"
-                  title="ভিডিওর বর্তমান দৃশ্যটি থাম্বনেইল হিসেবে সেট করুন"
+                  title="থাম্বনেইল ছবি আপলোড করুন"
                 >
                   <i className={capturing ? 'fa-solid fa-spinner fa-spin mr-1' : 'fa-regular fa-image mr-1'} />
-                  {capturing ? 'সেট হচ্ছে…' : 'থাম্বনেইল'}
+                  {capturing ? 'আপলোড হচ্ছে…' : 'থাম্বনেইল'}
                 </button>
                 {value.thumbUrl && (
                   <span className="absolute bottom-2 left-2 rounded bg-black/65 text-white text-[11px] px-2 py-1 pointer-events-none">
@@ -117,7 +105,7 @@ export default function MediaUploader({ value, onChange }) {
               <button type="button" onClick={() => onChange(null)} className="btn bg-red-600 text-white !p-2" title="সরান"><i className="fa-solid fa-trash" /></button>
             </div>
           </div>
-          {!value.thumbUrl && value.type === 'video' && <p className="text-xs text-slate-500">থাম্বনেইল নিজে সেট না করলে ওয়েবসাইট ভিডিও থেকে স্বয়ংক্রিয়ভাবে একটি ছবি দেখাবে।</p>}
+          {!value.thumbUrl && value.type === 'video' && <p className="text-xs text-slate-500">ছবি আপলোড না করলে ভিডিও থেকে স্বয়ংক্রিয় থাম্বনেইল দেখানো হবে।</p>}
         </div>
       ) : (
         <div onClick={() => input.current.click()} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
@@ -129,6 +117,7 @@ export default function MediaUploader({ value, onChange }) {
         </div>
       )}
       {pct !== null && <div className="h-2 bg-slate-200 dark:bg-night-line rounded mt-2"><div className="h-2 bg-brand rounded transition-all" style={{ width: pct + '%' }} /></div>}
+      <input ref={thumbnailInput} type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => { uploadThumbnail(e.target.files[0]); e.target.value = ''; }} />
       <input ref={input} type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" onChange={(e) => { handle(e.target.files[0]); e.target.value = ''; }} />
       {value?.url && <input className="input mt-2" placeholder="ক্যাপশন (ঐচ্ছিক)" value={value.caption || ''} onChange={(e) => onChange({ ...value, caption: e.target.value })} />}
     </div>
