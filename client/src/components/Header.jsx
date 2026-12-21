@@ -79,12 +79,68 @@ export default function Header() {
             </div>
           ) : <NavLink key={c._id} to={catPath(c.slug)} className={link}>{c.name}</NavLink>)}
           {rest.length > 0 && (
-            <div className="relative">
-              <button onClick={() => setMore(!more)} className="px-3 py-2 hover:text-brand" aria-label="আরও"><i className="fa-solid fa-bars" /></button>
+            <div
+              className="relative"
+              onMouseEnter={() => setMore(true)}
+              onMouseLeave={() => setMore(false)}
+            >
+              <button
+                type="button"
+                onClick={() => setMore((value) => !value)}
+                onFocus={() => setMore(true)}
+                className="flex h-10 w-10 items-center justify-center rounded-md hover:bg-slate-100 hover:text-brand dark:hover:bg-night-line"
+                aria-label="অন্যান্য বিভাগ"
+                aria-expanded={more}
+                aria-haspopup="true"
+              >
+                <i className="fa-solid fa-bars" />
+              </button>
               {more && (
-                <div className="absolute right-0 top-full card py-2 min-w-[200px] z-50">
-                  {rest.map((c) => <Link key={c._id} onClick={() => setMore(false)} to={catPath(c.slug)} className="block px-4 py-2 text-sm hover:text-brand hover:bg-brand-light dark:hover:bg-night-line">{c.name}</Link>)}
-                </div>)}
+                <div className="absolute right-0 top-full z-50 w-56 pt-2">
+                  <div className="card max-h-[70vh] overflow-y-auto py-2 shadow-xl">
+                    {rest.map((c) => (
+                      <div key={c._id} className="group/more relative">
+                        <div className="flex items-center">
+                          <Link
+                            onClick={() => setMore(false)}
+                            to={catPath(c.slug)}
+                            className="min-w-0 flex-1 px-4 py-2.5 text-sm hover:bg-brand-light hover:text-brand dark:hover:bg-night-line"
+                          >
+                            {c.name}
+                          </Link>
+                          {c.subcategories?.length > 0 && (
+                            <button
+                              type="button"
+                              className="px-3 py-2.5 text-xs text-slate-500 hover:text-brand"
+                              aria-label={`${c.name} উপবিভাগ দেখুন`}
+                              aria-haspopup="true"
+                              onClick={() => setOpenSub(openSub === c._id ? null : c._id)}
+                            >
+                              <i className="fa-solid fa-chevron-right" />
+                            </button>
+                          )}
+                        </div>
+                        {c.subcategories?.length > 0 && (
+                          <div className={`absolute right-full top-0 z-50 hidden w-52 pr-1 group-hover/more:block group-focus-within/more:block ${openSub === c._id ? '!block' : ''}`}>
+                            <div className="card py-2 shadow-xl">
+                              {c.subcategories.map((sub) => (
+                                <Link
+                                  key={sub._id}
+                                  to={catPath(c.slug, sub.slug)}
+                                  onClick={() => { setMore(false); setOpenSub(null); }}
+                                  className="block px-4 py-2.5 text-sm hover:bg-brand-light hover:text-brand dark:hover:bg-night-line"
+                                >
+                                  {sub.name}
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </nav>
