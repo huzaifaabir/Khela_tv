@@ -108,32 +108,18 @@ export default function Header() {
                           >
                             {c.name}
                           </Link>
-                          {c.subcategories?.length > 0 && (
-                            <button
-                              type="button"
-                              className="px-3 py-2.5 text-xs text-slate-500 hover:text-brand"
-                              aria-label={`${c.name} উপবিভাগ দেখুন`}
-                              aria-haspopup="true"
-                              onClick={() => setOpenSub(openSub === c._id ? null : c._id)}
-                            >
-                              <i className="fa-solid fa-chevron-right" />
-                            </button>
-                          )}
-                        </div>
-                        {c.subcategories?.length > 0 && (
-                          <div className={`absolute right-full top-0 z-50 hidden w-52 pr-1 group-hover/more:block group-focus-within/more:block ${openSub === c._id ? '!block' : ''}`}>
-                            <div className="card py-2 shadow-xl">
-                              {c.subcategories.map((sub) => (
-                                <Link
-                                  key={sub._id}
-                                  to={catPath(c.slug, sub.slug)}
-                                  onClick={() => { setMore(false); setOpenSub(null); }}
-                                  className="block px-4 py-2.5 text-sm hover:bg-brand-light hover:text-brand dark:hover:bg-night-line"
-                                >
-                                  {sub.name}
-                                </Link>
-                              ))}
-                            </div>
+                          {c.subcategories?.length > 0 && openSub === c._id && (
+                          <div className="border-t border-slate-100 bg-slate-50/80 py-1 pl-4 dark:border-night-line dark:bg-night">
+                            {c.subcategories.map((sub) => (
+                              <Link
+                                key={sub._id}
+                                to={catPath(c.slug, sub.slug)}
+                                onClick={() => { setMore(false); setOpenSub(null); }}
+                                className="block rounded-md px-4 py-2 text-sm hover:bg-brand-light hover:text-brand dark:hover:bg-night-line"
+                              >
+                                {sub.name}
+                              </Link>
+                            ))}
                           </div>
                         )}
                       </div>
