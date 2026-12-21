@@ -43,10 +43,10 @@ function VideoPreview({ media, alt, className }) {
 
 function VideoThumbnail({ media, className, alt, priority }) {
   const generated = videoThumbnail(media?.url, 3);
-  const [src, setSrc] = useState(generated || asset(media?.thumbUrl || ''));
-  const fallback = asset(media?.thumbUrl || '');
-  useEffect(() => setSrc(generated || fallback), [generated, fallback]);
-  return src ? <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : "auto"} decoding="async" onError={() => { if (src !== fallback && fallback) setSrc(fallback); }} className={`object-cover w-full h-full ${className}`} /> : <div className={`w-full h-full bg-slate-900 ${className}`} />;
+  const manual = asset(media?.thumbUrl || '');
+  const [src, setSrc] = useState(manual || generated);
+  useEffect(() => setSrc(manual || generated), [manual, generated]);
+  return src ? <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : "auto"} decoding="async" onError={() => { if (src === manual && generated) setSrc(generated); else setSrc(''); }} className={`object-cover w-full h-full ${className}`} /> : <div className={`w-full h-full bg-slate-900 ${className}`} />;
 }
 
 export function Thumb({ media, className = '', alt = '', priority = false, previewVideo = false }) {
