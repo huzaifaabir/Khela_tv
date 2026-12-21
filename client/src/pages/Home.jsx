@@ -57,8 +57,8 @@ export default function Home() {
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-10">
         {hero && (
           <section className="grid gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2"><NewsCard n={hero} variant="large" previewVideo /></div>
-            <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 content-start">{side.slice(0, 3).map((n) => <div key={n._id} className="card p-3"><NewsCard n={n} variant="row" previewVideo /></div>)}</div>
+            <div className="lg:col-span-2"><NewsCard n={hero} variant="large" /></div>
+            <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 content-start">{side.slice(0, 3).map((n) => <div key={n._id} className="card p-3"><NewsCard n={n} variant="row" /></div>)}</div>
           </section>
         )}
         <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -66,7 +66,7 @@ export default function Home() {
             <section>
               <h2 className="section-title"><span>সর্বশেষ খবর</span></h2>
               {latest.length === 0 ? <p className="text-slate-500">এখনও কোনো খবর প্রকাশিত হয়নি।</p> :
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{latest.map((n) => <NewsCard key={n._id} n={n} previewVideo />)}</div>}
+                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{latest.map((n) => <NewsCard key={n._id} n={n} />)}</div>}
               {more && <div className="text-center mt-6">
                 {moreError && <p className="text-sm text-red-600 mb-2">আরও খবর লোড করা যায়নি। আবার চেষ্টা করুন।</p>}
                 <button disabled={loadingMore} onClick={loadMore} className="btn-ghost"><i className={`fa-solid ${loadingMore ? 'fa-spinner fa-spin' : 'fa-angle-down'}`} /> {loadingMore ? 'লোড হচ্ছে…' : 'আরও খবর'}</button>
