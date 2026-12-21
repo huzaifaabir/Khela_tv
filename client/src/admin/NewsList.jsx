@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import api, { errMsg } from '../services/api.js';
 import { Spinner, Badge, PageHead, Confirm } from './ui.jsx';
 import Pagination from '../components/Pagination.jsx';
@@ -15,7 +15,11 @@ export default function NewsList() {
   const [d, setD] = useState(null);
   const [cats, setCats] = useState([]);
   const [reporters, setReporters] = useState([]);
-  const [f, setF] = useState(() => ({ q: '', status: 'all', category: '', author: '', page: 1 }));
+  const location = useLocation();
+  const [f, setF] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    return { q: params.get('q') || '', status: params.get('status') || 'all', category: params.get('category') || '', author: params.get('author') || '', page: Math.max(1, Number(params.get('page')) || 1) };
+  });
   const [del, setDel] = useState(null);
   const [selected, setSelected] = useState([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
