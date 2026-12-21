@@ -11,4 +11,4 @@ export const errMsg = (e) => e?.response?.data?.message || e?.message || 'কি
 export const asset = (u = '') => (u.startsWith('/uploads') ? origin + u : u);
 export default api;
 
-export const videoThumbnail = (u = '') => u ? `${asset(u).replace(/\/+$/, '')}/ik-thumbnail.jpg?tr=w-640` : '';
+export const videoThumbnail = (u = '', second = 3) => u ? `${asset(u).replace(/\/+$/, '')}/ik-thumbnail.jpg?tr=so-${second},w-640` : '';
