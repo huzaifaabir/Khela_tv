@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import BrandLoader from './components/BrandLoader.jsx';
 import PublicLayout from './layouts/PublicLayout.jsx';
-import Home from './pages/Home.jsx';
+const Home = lazy(() => import('./pages/Home.jsx'));
 const Category = lazy(() => import('./pages/Category.jsx'));
 const Article = lazy(() => import('./pages/Article.jsx'));
 const ArticleEpaper = lazy(() => import('./pages/ArticleEpaper.jsx'));
