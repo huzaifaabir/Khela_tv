@@ -53,7 +53,8 @@ export function Thumb({ media, className = '', alt = '', priority = false, previ
   if (previewVideo && media?.type === 'video' && media?.url) {
     return <VideoPreview media={media} alt={alt} className={className} />;
   }
-  if (media?.type === 'video') return <VideoThumbnail media={media} className={className} alt={alt} priority={priority} />;\n  const src = media?.type === 'image' ? asset(media.thumbUrl || media.url) : media?.thumbUrl ? asset(media.thumbUrl) : '';
+  if (media?.type === 'video') return <VideoThumbnail media={media} className={className} alt={alt} priority={priority} />;
+  const src = media?.type === 'image' ? asset(media.thumbUrl || media.url) : media?.thumbUrl ? asset(media.thumbUrl) : '';
   if (src) return <img src={src} alt={alt} width="640" height="360" loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : "auto"} decoding="async" className={`object-cover w-full h-full ${className}`} />;
   return (
     <div className={`w-full h-full bg-gradient-to-br from-brand to-slate-900 flex items-center justify-center text-white/80 ${className}`}>
