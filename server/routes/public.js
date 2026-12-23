@@ -5,7 +5,7 @@ import Ad from '../models/Ad.js';
 import { getSettings } from '../utils/settings.js';
 
 const r = Router();
-const pub = () => ({ status: 'published', publishedAt: { $lte: new Date() } });
+const pub = () => ({ status: 'published', deletedAt: null, publishedAt: { $lte: new Date() } });
 const CARD = 'title subtitle slug excerpt media category subcategory authorName authorDesignation publishedAt views isBreaking isFeatured';
 const list = (q, limit, sort = { publishedAt: -1 }, skip = 0) =>
   News.find(q).select(CARD).sort(sort).skip(skip).limit(limit).populate('category', 'name slug').lean();
