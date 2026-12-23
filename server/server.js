@@ -75,7 +75,21 @@ app.post('/api/connector/session', connectorLoginLimiter, async (req, res) => {
       signal: AbortSignal.timeout(15000),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.idToken) return res.status(401).json({ message: 'Email অথবা password সঠিক নয়।' });
+    if (!response.ok || !data.idToken) {
+      const code = String(data.error?.message || 'UNKNOWN');
+      const messages = {
+        EMAIL_NOT_FOUND: 'এই email দিয়ে Firebase account পাওয়া যায়নি।',
+        INVALID_PASSWORD: 'Firebase password সঠিক নয়।',
+        USER_DISABLED: 'এই Firebase account নিষ্ক্রিয়।',
+        INVALID_LOGIN_CREDENTIALS: 'Email অথবা password সঠিক নয়।',
+        API_KEY_INVALID: 'Khela.tv Render-এ Firebase Web API key ভুল বা মেয়াদোত্তীর্ণ।',
+        OPERATION_NOT_ALLOWED: 'Firebase Email/Password sign-in চালু নেই।',
+        TOO_MANY_ATTEMPTS_TRY_LATER: 'অনেকবার login চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+        PROJECT_NOT_FOUND: 'Firebase project পাওয়া যায়নি।'
+      };
+      const status = code === 'API_KEY_INVALID' || code === 'PROJECT_NOT_FOUND' ? 503 : 401;
+      return res.status(status).json({ message: messages[code] || ('Firebase authentication failed: ' + code), code });
+    }
     res.set('Cache-Control', 'no-store').json({ idToken: data.idToken, email: data.email, expiresIn: data.expiresIn });
   } catch (error) {
     res.status(503).json({ message: 'Firebase login service-এ সংযোগ করা যায়নি।' });
