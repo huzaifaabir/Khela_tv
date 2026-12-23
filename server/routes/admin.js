@@ -67,7 +67,11 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
   fileFilter: (_q, f, cb) => {
     const ext = path.extname(f.originalname || '').toLowerCase();
     const font = ext === '.ttf' && ['font/ttf', 'application/x-font-ttf', 'application/octet-stream'].includes(f.mimetype);
-    const image = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) && /^image\/(jpeg|png|webp|gif)$/.test(f.mimetype);
+    // Android gallery providers may label JPEG as image/jpg or omit MIME metadata.
+    // Accept known image extensions here; Sharp below verifies the actual file format.
+    const imageExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.heif'].includes(ext);
+    const imageMime = /^image\/(jpeg|jpg|png|webp|gif|heic|heif)$/.test(f.mimetype) || f.mimetype === 'application/octet-stream';
+    const image = imageExt && imageMime;
     const video = ['.mp4', '.webm'].includes(ext) && /^video\/(mp4|webm)$/.test(f.mimetype);
     if (!font && !image && !video) return cb(Object.assign(new Error('এই ধরনের ফাইল আপলোড করা যাবে না'), { status: 400 }));
     cb(null, true);
