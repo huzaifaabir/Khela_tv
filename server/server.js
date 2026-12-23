@@ -60,6 +60,28 @@ app.get('/health', (_req, res) => {
   res.status(databaseReady ? 200 : 503).json({ status: databaseReady ? 'ok' : 'degraded', database: databaseReady ? 'connected' : 'disconnected' });
 });
 
+
+const connectorLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false });
+app.post('/api/connector/session', connectorLoginLimiter, async (req, res) => {
+  const apiKey = process.env.VITE_FIREBASE_API_KEY;
+  const email = String(req.body.email || '').trim();
+  const password = String(req.body.password || '');
+  if (!apiKey) return res.status(503).json({ message: 'Firebase Web API key server environment-এ সেট করা নেই।' });
+  if (!email || !password) return res.status(400).json({ message: 'Email ও password আবশ্যক।' });
+  try {
+    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.idToken) return res.status(401).json({ message: 'Email অথবা password সঠিক নয়।' });
+    res.set('Cache-Control', 'no-store').json({ idToken: data.idToken, email: data.email, expiresIn: data.expiresIn });
+  } catch (error) {
+    res.status(503).json({ message: 'Firebase login service-এ সংযোগ করা যায়নি।' });
+  }
+});
+
 app.use('/api', publicRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', (_q, res) => res.status(404).json({ message: 'API পাওয়া যায়নি' }));
